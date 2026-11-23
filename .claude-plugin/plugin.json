@@ -1,0 +1,67 @@
+{
+  "name": "frontend-craft",
+  "version": "0.1.0",
+  "description": "Spec-driven, cost-routed engineering workflow for frontend work (Nuxt, Next.js, Vue, React, Angular): a component needs a spec only when it carries a rule, a hook-enforced spec gate approved once and bound by hash, criterion-to-test traceability, gates derived from the spec, frontend review lenses, and a Claude Code mod with the status at the top.",
+  "author": {
+    "name": "Amirhossein Talebian"
+  },
+  "keywords": [
+    "spec-driven",
+    "workflow",
+    "code-review",
+    "testing",
+    "planning",
+    "frontend",
+    "nuxt",
+    "nextjs",
+    "vue",
+    "react",
+    "angular",
+    "accessibility",
+    "component",
+    "mod"
+  ],
+  "displayName": "Frontend Craft",
+  "license": "MIT",
+  "homepage": "https://github.com/amirtlbyn/frontend-craft",
+  "repository": "https://github.com/amirtlbyn/frontend-craft.git",
+  "hooks": "./hooks/hooks.json",
+  "userConfig": {
+    "status": {
+      "type": "string",
+      "title": "Where the craft status shows",
+      "description": "top: the header of the craft board, docked at the top right of a wide fullscreen terminal, and the band above the prompt when the board has no room. prompt: the band above the prompt only. both: both.",
+      "default": "top",
+      "options": [
+        "top",
+        "prompt",
+        "both"
+      ]
+    },
+    "gate_question": {
+      "type": "boolean",
+      "title": "Ask instead of refusing at the spec gate",
+      "description": "When Claude tries to write code before the spec is approved, ask the developer: open the spec, approve it, or keep it blocked.",
+      "default": true
+    },
+    "theme": {
+      "type": "string",
+      "title": "Status line and board theme",
+      "description": "The craft theme for the status line and the board. none: change nothing. The /craft-theme picker writes the same file; the latest change from either place wins.",
+      "default": "none",
+      "options": [
+        "none",
+        "craft",
+        "minimal",
+        "neon",
+        "ocean",
+        "dracula",
+        "nord",
+        "catppuccin",
+        "gruvbox",
+        "tokyo-night",
+        "mono"
+      ]
+    }
+  }
+}

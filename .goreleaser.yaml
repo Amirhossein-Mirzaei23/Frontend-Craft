@@ -1,0 +1,60 @@
+# frontend-craft — release build.
+#
+# The binaries are committed to the repository on purpose: a plugin is a cloned
+# directory, so the binary must already be on disk. The Release assets hold the
+# same artifacts, so an update can replace the committed copy without a
+# reinstall (PLAN.md §15.2).
+version: 2
+project_name: frontend-craft
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: frontend-craft
+    main: ./cmd/frontend-craft
+    binary: frontend-craft-{{ .Os }}-{{ .Arch }}
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/amirtlbyn/frontend-craft/internal/version.Version={{ .Version }}
+      - -X github.com/amirtlbyn/frontend-craft/internal/version.Commit={{ .Commit }}
+      - -X github.com/amirtlbyn/frontend-craft/internal/version.Date={{ .Date }}
+
+archives:
+  - id: frontend-craft
+    # Raw binaries, no archive: the shim execs the file in place, so a tarball
+    # would only be something to unpack.
+    formats:
+      - binary
+    # The release asset is named exactly like the committed binary, so the two
+    # can be compared with a diff and the release workflow can copy it as-is.
+    name_template: "{{ .Binary }}"
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+
+release:
+  prerelease: auto
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"

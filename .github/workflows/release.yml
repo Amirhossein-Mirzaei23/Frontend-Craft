@@ -1,0 +1,55 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: build the release and commit the binaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+
+      # The tag and the manifest must agree. doctor compares the committed
+      # binary against the manifest version, so a tag that was made without
+      # bumping the manifest fails here instead of shipping a stale plugin.
+      - name: check the tag against the manifest
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          manifest=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .claude-plugin/plugin.json | head -1)
+          echo "tag: $tag, manifest: $manifest"
+          if [ "$tag" != "$manifest" ]; then
+            echo "the tag and the manifest version disagree; bump .claude-plugin/plugin.json first"
+            exit 1
+          fi
+
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          args: release --clean
+
+      # A plugin is a cloned directory: the binary must already be on disk.
+      # The Release holds the same artifacts, so an update can replace the
+      # committed copy without a reinstall (PLAN.md §15.2).
+      - name: commit the binaries into bin/
+        run: |
+          find dist -maxdepth 2 -type f -name 'frontend-craft-*' -exec cp {} bin/ \;
+          chmod +x bin/frontend-craft-linux-* bin/frontend-craft-darwin-*
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bin/frontend-craft-linux-amd64 bin/frontend-craft-linux-arm64 \
+                  bin/frontend-craft-darwin-amd64 bin/frontend-craft-darwin-arm64
+          git commit -m "build: commit the release binaries for ${GITHUB_REF_NAME}"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"

@@ -1,0 +1,18 @@
+# Release output. The binaries in bin/ are not build artifacts: they are
+# committed on purpose, because a plugin is a cloned directory and the binary
+# must already be on disk (PLAN.md §15.2).
+dist/
+
+# Go test output
+*.test
+coverage.out
+coverage.html
+
+# Eval runs. Each one costs money; the results are not source.
+evals/results/
+
+# Claude Code writes these for the editor and for local runs
+.claude/
+.claude-plugin/types/
+
+.DS_Store

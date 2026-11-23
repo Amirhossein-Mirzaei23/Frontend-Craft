@@ -1,0 +1,12 @@
+#!/bin/sh
+# Resolve the platform, then exec the right binary. Fail open: a hook that cannot
+# start must allow the tool call, never block the developer's work.
+set -u
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+os=$(uname -s | tr '[:upper:]' '[:lower:]')
+case "$os" in linux) os=linux ;; darwin) os=darwin ;; *) echo "frontend-craft: unsupported OS $os" >&2; exit 0 ;; esac
+arch=$(uname -m)
+case "$arch" in x86_64|amd64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) echo "frontend-craft: unsupported arch $arch" >&2; exit 0 ;; esac
+bin="$root/bin/frontend-craft-$os-$arch"
+[ -x "$bin" ] || { echo "frontend-craft: no binary for $os/$arch" >&2; exit 0; }
+exec "$bin" "$@"

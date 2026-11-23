@@ -33,26 +33,43 @@ These are hard constraints, not preferences:
 
 ~400 lines + CI · 2–3 sessions
 
-- [ ] **0.1** Go module + repo skeleton — `go.mod` (`github.com/<owner>/frontend-craft`),
+- [x] **0.1** Go module + repo skeleton — `go.mod` (`github.com/<owner>/frontend-craft`),
       directory layout per §5 (`cmd/`, `internal/`, `hooks/`, `packs/`, `skills/`,
       `standards/`, `commands/`, `agents/`, `bin/`, `tests/`, `evals/`, `docs/`).
-- [ ] **0.2** `Makefile` — `build`, `test`, `vet`, `fmt`, `lint`, `release`, `doctor`
+- [x] **0.2** `Makefile` — `build`, `test`, `vet`, `fmt`, `lint`, `release`, `doctor`
       targets.
-- [ ] **0.3** `.goreleaser.yaml` — `linux/darwin × amd64/arm64`, release assets,
+- [x] **0.3** `.goreleaser.yaml` — `linux/darwin × amd64/arm64`, release assets,
       checksums.
-- [ ] **0.4** GitHub Actions — build, test, `go vet`, `gofmt -l`, `staticcheck`, release
+- [x] **0.4** GitHub Actions — build, test, `go vet`, `gofmt -l`, `staticcheck`, release
       job that commits binaries into `bin/` on the release commit.
-- [ ] **0.5** `.claude-plugin/plugin.json` (manifest + `userConfig`: theme,
+- [x] **0.5** `.claude-plugin/plugin.json` (manifest + `userConfig`: theme,
       `gate_question`) and `.claude-plugin/marketplace.json`.
-- [ ] **0.6** `bin/frontend-craft` POSIX shim — resolves `uname -s`/`uname -m` and execs
+- [x] **0.6** `bin/frontend-craft` POSIX shim — resolves `uname -s`/`uname -m` and execs
       the right binary; **fails open** (exit 0) on unsupported OS/arch or a missing
       binary.
-- [ ] **0.7** Committed binaries for the four platforms in `bin/`.
-- [ ] **0.8** `frontend-craft doctor` — reports the plugin's own wiring: manifest
+- [x] **0.7** Committed binaries for the four platforms in `bin/`.
+- [x] **0.8** `frontend-craft doctor` — reports the plugin's own wiring: manifest
       presence, binary present, binary version vs. manifest version, hook wiring.
 
 **Done when:** a tag produces four binaries and a Release; the shim runs on
 linux/darwin × amd64/arm64.
+
+**Verified (2026-11-23):** `goreleaser release --snapshot` produced the four
+binaries; the shim resolved each of the four platforms under a stubbed `uname`
+and failed open on an unsupported OS; `claude plugin validate .` passed with no
+warnings; `make check` and `staticcheck ./...` are clean; the doctor reports
+16 passed, 0 failed, 12 skipped — the skips are the nine hooks Phase 2
+implements.
+
+Two decisions worth recording:
+
+- The `craft` marketplace lives in this repository and lists **both** plugins:
+  `frontend-craft` with `source: "./"`, and `craft-workflow` with a `github`
+  source, so the two names read as a family. `craft-workflow` still ships its
+  own marketplace manifest under the same name, so only one of the two may be
+  added as a marketplace. See `docs/plugin-layout.md`.
+- The release asset is named `frontend-craft-<os>-<arch>`, the same name as the
+  committed binary, so the two can be compared with a diff.
 
 ---
 
@@ -278,7 +295,7 @@ frontend rule has both a firing test and a non-firing test.
       denies the right calls, fails open on a malformed payload, honours the kill switch.
 - [ ] **X.3** Integration tests — `tests/`: a synthetic repo goes through a full task:
       spec → approve → scenarios → approve → implement → Gate A → Gate B.
-- [ ] **X.4** Lint gate — `go vet`, `gofmt -l`, `staticcheck`. The project holds itself
+- [x] **X.4** Lint gate — `go vet`, `gofmt -l`, `staticcheck`. The project holds itself
       to the standards it ships.
 - [ ] **X.5** `frontend-craft sync` — regenerate the skill/agent mirror (§15.3,
       post-v1). The generated `AGENTS.md` must state plainly that under Codex and Hermes

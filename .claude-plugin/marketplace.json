@@ -1,0 +1,32 @@
+{
+  "name": "craft",
+  "description": "The spec-driven Craft engineering workflow for Claude Code: frontend-craft for frontend work, craft-workflow for backend work.",
+  "owner": {
+    "name": "Amirhossein Talebian"
+  },
+  "metadata": {
+    "description": "The spec-driven Craft engineering workflow for Claude Code and ZCode, for frontend and backend stacks.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "frontend-craft",
+      "source": "./",
+      "description": "Spec-driven, cost-routed engineering workflow for frontend work (Nuxt, Next.js, Vue, React, Angular): a component needs a spec only when it carries a rule, a hook-enforced spec gate approved once and bound by hash, criterion-to-test traceability, gates derived from the spec, frontend review lenses, and a Claude Code mod with the status at the top.",
+      "version": "0.1.0",
+      "displayName": "Frontend Craft",
+      "category": "workflow"
+    },
+    {
+      "name": "craft-workflow",
+      "source": {
+        "source": "github",
+        "repo": "amirtlbyn/craft-workflow"
+      },
+      "description": "Spec-driven, cost-routed engineering workflow for any backend stack (Django, FastAPI, Go, Java, Node, PHP: Laravel, Symfony): three routes by size, a hook-enforced spec gate approved once and bound by hash, gates derived from the spec, a concurrency readiness gate, and a Claude Code mod with the status at the top, a craft board, and cost per agent.",
+      "version": "0.11.0",
+      "displayName": "Craft Workflow",
+      "category": "workflow"
+    }
+  ]
+}
