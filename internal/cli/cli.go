@@ -80,8 +80,18 @@ func runHook(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
-	// Phase 2 wires the real payload handling here.
-	return 0
+	hook, ok := hookImplementations[name]
+	if !ok {
+		return 0
+	}
+
+	// Every hook runs inside the fail-open wrapper: a hook that crashes, or
+	// reads a payload it cannot parse, allows the tool call. The one
+	// deliberate exception lives in the gate, and it is reached only after
+	// the payload has been read.
+	return hookproto.FailOpenStdin(stderr, os.Stdin, func(payload *hookproto.Payload) int {
+		return hook(payload, stdout, stderr)
+	})
 }
 
 // usage prints the command surface.

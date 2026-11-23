@@ -294,3 +294,17 @@ func TestSlug(t *testing.T) {
 		}
 	}
 }
+
+// TestSnapshotPathCannotClimbOut checks that a tool-use id cannot write the
+// snapshot outside the snapshots directory.
+func TestSnapshotPathCannotClimbOut(t *testing.T) {
+	store := newStore(t)
+
+	path := store.SnapshotPath("../../etc/passwd")
+	if !strings.HasPrefix(path, store.SnapshotsDir()+string(os.PathSeparator)) {
+		t.Errorf("the snapshot path is %q, want it under %q", path, store.SnapshotsDir())
+	}
+	if strings.Contains(path, "..") {
+		t.Errorf("the snapshot path holds a climb: %q", path)
+	}
+}

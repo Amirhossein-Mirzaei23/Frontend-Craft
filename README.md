@@ -7,10 +7,10 @@ It gives frontend work (Nuxt, Next.js, Vue, React, Angular) the same discipline
 before code exists, criterion-to-test traceability, two gates, and review lenses
 that route by what the diff actually touches.
 
-> **Status: Phase 0 (foundation).** The plugin is wired and the binary ships;
-> the spec gate, the stack packs and the board arrive in later phases. See
-> [`TASKS.md`](./TASKS.md) for the plan and [`PLAN.md`](./PLAN.md) for the
-> design.
+> **Status: Phase 2 (the gates).** The plugin is wired and the binary ships;
+> the spec gate now enforces itself, the stack packs and the board arrive in
+> later phases. See [`TASKS.md`](./TASKS.md) for the plan and
+> [`PLAN.md`](./PLAN.md) for the design.
 
 ## Install
 
@@ -34,7 +34,8 @@ repository until a spec starts.
 
 ## The workflow so far
 
-Phase 0 shipped the plugin and the binary. Phase 1 shipped the spec core:
+Phase 0 shipped the plugin and the binary. Phase 1 shipped the spec core.
+Phase 2 shipped the gates:
 
 ```bash
 frontend-craft spec new health-check --title "Add a health check page"
@@ -52,6 +53,33 @@ shuts until the developer approves the change.
 `spec trace` maps every acceptance criterion to the test that names it. A
 criterion with no test fails the trace, and a criterion with two is a warning:
 a criterion that needs two tests is usually two criteria.
+
+### The gates
+
+While the spec is not approved, no **source** file is written; while the
+scenarios are not approved, no **test** file is written. The hooks enforce it
+on the Write and Edit tools and on the shell:
+
+- `gate-spec` refuses a source file, a test file, and a shell command that
+  might write — `rm src/Button.tsx`, `npm install`, `node -e "…writeFile…"`.
+  `npm test`, `git status` and the rest of an ordinary working day pass
+  through untouched.
+- `protect-approval` refuses the agent running `frontend-craft approve`,
+  writing the state files, editing the allowlist, or setting
+  `CRAFT_FRONTEND_HOOKS=off`.
+- `protect-human-owned` refuses an edit to a `*.human.md` file and reports
+  the rule the human owns.
+- `gate-bash-after` diffs the repository after a Bash call and reports a
+  source or test file that changed while the gate was shut.
+
+A command the plugin genuinely cannot prove is safe can be allowlisted by the
+developer in `.claude/fe/config.json`:
+
+```json
+{ "allow_commands": ["docker", "docker build"] }
+```
+
+The file belongs to the developer: the agent may not write it.
 
 ## Build
 

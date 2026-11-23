@@ -128,35 +128,72 @@ Two decisions worth recording:
 
 ~2,000 lines (the shell scanner is the spike) · 4–5 sessions
 
-- [ ] **2.1** `internal/gate` — gate-shut computation; source vs. test file
+- [x] **2.1** `internal/gate` — gate-shut computation; source vs. test file
       classification.
-- [ ] **2.2** `gate-spec` hook — PreToolUse Write/Edit/MultiEdit/NotebookEdit/Bash. On
+- [x] **2.2** `gate-spec` hook — PreToolUse Write/Edit/MultiEdit/NotebookEdit/Bash. On
       `task`/`project`: no **source** file written until `spec.md` is approved; no
       **test** file until `scenarios.md` is approved.
-- [ ] **2.3** `protect-approval` hook — the agent may not run `frontend-craft approve`,
+- [x] **2.3** `protect-approval` hook — the agent may not run `frontend-craft approve`,
       write state files, set `CRAFT_FRONTEND_HOOKS=off`, or disable hooks.
-- [ ] **2.4** `protect-human-owned` hook — no agent edits a `*.human.md` file; reports
+- [x] **2.4** `protect-human-owned` hook — no agent edits a `*.human.md` file; reports
       the fragment and lets the human decide.
-- [ ] **2.5** `internal/shellscan` — shell lexer (quoting, `$( )`, backticks, here-docs,
+- [x] **2.5** `internal/shellscan` — shell lexer (quoting, `$( )`, backticks, here-docs,
       `;`/`&&`/`||`/`|`/newline, `VAR=value` prefixes) → classify each simple command as
       read-only / write-known / unknown.
-- [ ] **2.6** `shellscan` write-known set — `tee`, `rm`, `touch`, `mv`, `cp`, `ln`,
+- [x] **2.6** `shellscan` write-known set — `tee`, `rm`, `touch`, `mv`, `cp`, `ln`,
       `truncate`, `install`, `dd`, `sed -i`, `perl -i`, `patch`,
       `git checkout/restore/apply/clean`, plus `>`/`>>` redirections.
-- [ ] **2.7** `shellscan` policy — unknown command while the gate is shut → **deny**
+- [x] **2.7** `shellscan` policy — unknown command while the gate is shut → **deny**
       with the command name and the restore recipe; allowlist escape in
       `.claude/fe/config.json`. Interpreter invocations (`node -e`, `python -c`,
       `bash -c`) denied unless the text contains no write form. Unparseable command →
       deny while the gate is shut.
-- [ ] **2.8** Two-sided tests for **every** command class — no false allows *and* no
+- [x] **2.8** Two-sided tests for **every** command class — no false allows *and* no
       false denies (`npm test` must not be blocked).
-- [ ] **2.9** `gate-bash-after` hook — PostToolUse/PostToolUseFailure (Bash); diffs the
+- [x] **2.9** `gate-bash-after` hook — PostToolUse/PostToolUseFailure (Bash); diffs the
       repo against the pre-call snapshot; a file changed while the gate was shut must
       be restored before the session may stop.
 
 **Done when:** the gate blocks source writes before approval and test writes before
 scenarios approval, including shell writes, and every hook fails open on a malformed
 payload.
+
+**Verified (2026-11-23):** in a scratch repository the whole path runs. With a spec
+waiting for an approval, the `gate-spec` hook refuses a write to
+`src/components/Button.tsx` ("The spec gate is shut … `frontend-craft approve`",
+exit 2) and refuses `rm src/components/Button.tsx`, `npm install`,
+`node -e "fs.writeFileSync(…)"` and a command it cannot read, while `npm test`,
+`git status`, `ls` and `cat` pass through untouched. After the developer approves,
+the source write passes and the test write still waits for the scenarios approval.
+`protect-approval` refuses `frontend-craft approve`, a write to
+`.claude/fe/state/approval.json`, a write to `.claude/fe/config.json` and
+`CRAFT_FRONTEND_HOOKS=off`. `protect-human-owned` refuses an edit to a
+`*.human.md` file and reports the fragment the human owns ("Focus order · Names"),
+through the Edit tool and through the shell. `gate-bash-after` took the
+pre-call snapshot, noticed a source file that changed while the gate was shut,
+reported it with the restore recipe and recorded it in `violations.json`. Every
+hook allows a malformed payload, and the kill switch turns them all off.
+
+Two decisions worth recording:
+
+- **The route of an unapproved spec is not trusted.** The agent writes the
+  spec, so an unapproved spec that says `Route: quick` must not open the
+  gate: the strict route is the default until the developer approves the
+  file. A repository with no spec at all has no gate, and a spec directory
+  whose `ACTIVE` pointer was removed still has one.
+- **The scanner's read-only set is a decision, not an accident.** `npm test`
+  and `git status` are in it; `npm run build` is not, because a build can
+  emit into the source tree. `eslint --fix` is not either: it rewrites the
+  source it lints. A project that needs one of them allowlists it in
+  `.claude/fe/config.json` — and the approval hook refuses the agent
+  writing that file, because an allowlist the agent can edit is a way around
+  the gate, not an allowlist.
+
+The gate-bash-after hook **reports** the change and records it; it does not
+restore the file itself, because the snapshot holds digests and not the
+contents. The Stop hook of Phase 4 (`verify-gates`) is what refuses to end
+a session that still holds an unrestored violation.
+
 
 ---
 

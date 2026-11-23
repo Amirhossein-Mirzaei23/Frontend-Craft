@@ -54,6 +54,11 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/frontend-craft hook gate-spec",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/frontend-craft hook protect-human-owned",
+            "timeout": 10
           }
         ]
       },

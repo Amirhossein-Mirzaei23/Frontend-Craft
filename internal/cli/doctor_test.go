@@ -53,6 +53,12 @@ func fixture(t *testing.T, binaryVersion string) string {
         "hooks": [
           {"type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/frontend-craft hook gate-spec", "timeout": 10}
         ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {"type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/frontend-craft hook agent-gate", "timeout": 10}
+        ]
       }
     ]
   }
@@ -166,12 +172,22 @@ func TestDoctorFailsOnAMissingBinary(t *testing.T) {
 func TestDoctorReportsWiredButUnimplementedHooksAsSkip(t *testing.T) {
 	report := doctorOn(t, fixture(t, "0.1.0"))
 
-	c, ok := find(report, "PreToolUse → gate-spec")
+	// The Phase 2 hooks are implemented by this binary.
+	implemented, ok := find(report, "PreToolUse → gate-spec")
 	if !ok {
 		t.Fatal("the doctor did not report the wired hook")
 	}
-	if c.Status != StatusSkip {
-		t.Errorf("a wired but unimplemented hook should SKIP, got %s (%s)", c.Status, c.Detail)
+	if implemented.Status != StatusPass {
+		t.Errorf("an implemented hook should PASS, got %s (%s)", implemented.Status, implemented.Detail)
+	}
+
+	// The hooks of the later phases are wired but not implemented yet.
+	pending, ok := find(report, "PreToolUse → agent-gate")
+	if !ok {
+		t.Fatal("the doctor did not report the pending hook")
+	}
+	if pending.Status != StatusSkip {
+		t.Errorf("a wired but unimplemented hook should SKIP, got %s (%s)", pending.Status, pending.Detail)
 	}
 }
 

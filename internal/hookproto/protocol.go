@@ -47,10 +47,11 @@ const (
 
 // The hook events the plugin answers to.
 const (
-	EventSessionStart = "SessionStart"
-	EventPreToolUse   = "PreToolUse"
-	EventPostToolUse  = "PostToolUse"
-	EventStop         = "Stop"
+	EventSessionStart       = "SessionStart"
+	EventPreToolUse         = "PreToolUse"
+	EventPostToolUse        = "PostToolUse"
+	EventPostToolUseFailure = "PostToolUseFailure"
+	EventStop               = "Stop"
 )
 
 // Payload is what Claude Code writes to a hook's stdin.
@@ -61,6 +62,7 @@ type Payload struct {
 	SessionID      string          `json:"session_id"`
 	ToolName       string          `json:"tool_name"`
 	ToolInput      json.RawMessage `json:"tool_input"`
+	ToolUseID      string          `json:"tool_use_id"`
 	CWD            string          `json:"cwd"`
 	HookEventName  string          `json:"hook_event_name"`
 	TranscriptPath string          `json:"transcript_path"`

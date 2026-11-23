@@ -104,8 +104,33 @@ func (s *Store) RestoreBackup(digest, path string) error {
 }
 
 // SnapshotPath is the path of the snapshot of one tool call.
+//
+// The tool-use id comes from the payload, so it is sanitised before it
+// becomes a file name: an id that climbs out of the snapshots directory
+// would write the plugin's state anywhere on the disk.
 func (s *Store) SnapshotPath(toolUseID string) string {
-	return filepath.Join(s.SnapshotsDir(), toolUseID+".json")
+	return filepath.Join(s.SnapshotsDir(), safeName(toolUseID)+".json")
+}
+
+// safeName turns an arbitrary identifier into a file name.
+//
+// Everything outside the letters, the digits, the dash and the underscore
+// becomes an underscore, and an empty name becomes "unknown".
+func safeName(name string) string {
+	var b strings.Builder
+	for _, r := range name {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9',
+			r == '-', r == '_':
+			b.WriteRune(r)
+		default:
+			b.WriteRune('_')
+		}
+	}
+	if b.Len() == 0 {
+		return "unknown"
+	}
+	return b.String()
 }
 
 // WriteSnapshot stores the snapshot of a tool call.
