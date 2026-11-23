@@ -77,27 +77,50 @@ Two decisions worth recording:
 
 ~1,700 lines · 3–4 sessions
 
-- [ ] **1.1** `internal/spec` — parse `spec.md` (criteria table, `Risk:`, unanswered
+- [x] **1.1** `internal/spec` — parse `spec.md` (criteria table, `Risk:`, unanswered
       questions), `scenarios.md`, `tasks.md`.
-- [ ] **1.2** Criterion ID validation — `^[A-Z][A-Z0-9]*-\d+$`; a criterion needs
+- [x] **1.2** Criterion ID validation — `^[A-Z][A-Z0-9]*-\d+$`; a criterion needs
       **exactly one** test naming its ID.
-- [ ] **1.3** `internal/state` — atomic JSON read/write under `.claude/fe/state/`
+- [x] **1.3** `internal/state` — atomic JSON read/write under `.claude/fe/state/`
       (temp → `fsync` → `rename`); SHA-256 digests; approvals; sessions; snapshots;
       backups.
-- [ ] **1.4** Approval model — `approval.json` entries carry
+- [x] **1.4** Approval model — `approval.json` entries carry
       `{kind, spec, sha256, spec_sha256, approved_at, approved_by:"developer"}`.
       A spec edit after approval makes the approval stale.
-- [ ] **1.5** `internal/hookproto` — stdin JSON payload, three-channel decision
+- [x] **1.5** `internal/hookproto` — stdin JSON payload, three-channel decision
       (stdout JSON + stderr + exit code), **fail-open wrapper**.
-- [ ] **1.6** CLI — `frontend-craft spec new|status|trace`, `frontend-craft approve
+- [x] **1.6** CLI — `frontend-craft spec new|status|trace`, `frontend-craft approve
       [--scenarios]`. `approve` refuses a spec with unanswered questions.
-- [ ] **1.7** Spec template — `spec.md` format per §7.1, byte-compatible with
+- [x] **1.7** Spec template — `spec.md` format per §7.1, byte-compatible with
       `craft-workflow`'s shape.
-- [ ] **1.8** Namespace isolation — everything under `.claude/fe/`; verify nothing
+- [x] **1.8** Namespace isolation — everything under `.claude/fe/`; verify nothing
       writes to `.claude/craft/` or `.claude/specs/`.
 
 **Done when:** a spec can be created, approved, and traced; changing the spec after
 approval makes the approval stale.
+
+**Verified (2026-11-23):** in a scratch repository the whole path runs —
+`spec new` writes the four files and points `ACTIVE` at them; `approve` refuses a
+spec with an open question and names it; once the question is answered, `approve`
+records the digest and the status reads `approved`; editing the spec afterwards
+turns the state to `stale` and says the gate is shut; `spec trace` reports `OK`
+against the test that names the criterion and `MISSING` for one that has none,
+exiting 1. Every file the plugin wrote sat under `.claude/fe/`.
+
+Two decisions worth recording:
+
+- **The spec format is craft-workflow's, unchanged.** The parser follows its
+  semantics: the criterion row regex, the `(developer, <date>)` marker that
+  answers a question, the `Covers:` line, and the reference pattern. A developer
+  reads one spec and knows the other. The Go port differs in one place the plan
+  did not foresee: craft-workflow's table split uses a lookbehind regex,
+  `(?<!\\)\|`, which Go's regexp engine does not have. The split is written out
+  by hand instead.
+- **`approval.json` is `{"approvals": [...]}`,** craft-workflow's shape, so the
+  two implementations can be compared against one fixture in task X.7. The plan's
+  §7 shows the record fields, and those are exactly what each record carries.
+  A scenarios approval carries the spec digest too, so a later spec edit closes
+  the scenarios gate as well — the scenarios were written against that spec.
 
 ---
 

@@ -32,6 +32,10 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "doctor":
 		return runDoctor(args[1:], stdout, stderr)
+	case "spec":
+		return runSpec(args[1:], stdout, stderr)
+	case "approve":
+		return runApprove(args[1:], stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, version.String())
 		return 0
@@ -93,12 +97,13 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Implemented:")
 	fmt.Fprintln(w, "  doctor [--json] [--root DIR]   Report the plugin's own wiring")
+	fmt.Fprintln(w, "  spec new|status|trace           The spec, its state, and the trace")
+	fmt.Fprintln(w, "  approve [--scenarios]           The developer's approval of the spec")
 	fmt.Fprintln(w, "  hook <name>|list                The hook entry point")
 	fmt.Fprintln(w, "  version                         The build identity")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Planned, not yet implemented (PLAN.md §13):")
-	fmt.Fprintln(w, "  spec new|status|trace|lenses|close")
-	fmt.Fprintln(w, "  approve [--scenarios]")
+	fmt.Fprintln(w, "  spec lenses|close")
 	fmt.Fprintln(w, "  scenarios status|draft|add|set|remove")
 	fmt.Fprintln(w, "  check -- <command>")
 	fmt.Fprintln(w, "  stack detect|checks|skills|paths|lens")

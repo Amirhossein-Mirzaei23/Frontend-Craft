@@ -1,0 +1,180 @@
+package state
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// Session is the live state of one unit of work.
+type Session struct {
+	// Route is quick, task or project.
+	Route string `json:"route"`
+	// SessionID identifies the session.
+	SessionID string `json:"session_id"`
+	// Spec is the spec directory the session works on.
+	Spec string `json:"spec"`
+	// Base is the commit the work is measured against.
+	Base string `json:"base"`
+	// CheckpointCommand is the one command that proves the work.
+	CheckpointCommand string `json:"checkpoint_command"`
+	// Checks are the recorded check runs.
+	Checks []Check `json:"checks"`
+	// StartedAt is when the session began.
+	StartedAt string `json:"started_at"`
+}
+
+// Check is one recorded check run.
+//
+// A recorded check expires when the code changes after it ran. A green check
+// from before the last edit is not evidence.
+type Check struct {
+	// Command is the command that ran.
+	Command string `json:"command"`
+	// ExitCode is what it returned.
+	ExitCode int `json:"exit_code"`
+	// Label names the check, e.g. "trace" or "tests".
+	Label string `json:"label"`
+	// At is when it ran.
+	At string `json:"at"`
+}
+
+// ReadSession returns the current session.
+//
+// A missing session file is not an error: it is an empty session.
+func (s *Store) ReadSession() Session {
+	var session Session
+	if err := ReadJSON(s.StatePath(SessionFile), &session); err != nil {
+		return Session{}
+	}
+	return session
+}
+
+// WriteSession writes the session state.
+func (s *Store) WriteSession(session Session) error {
+	return WriteJSON(s.StatePath(SessionFile), session)
+}
+
+// RecordCheck appends a check run to the session.
+//
+// It is how Gate A learns that a check ran: the recorded exit code, not the
+// agent's word, is the evidence.
+func (s *Store) RecordCheck(command string, exitCode int, label string) error {
+	session := s.ReadSession()
+	session.Checks = append(session.Checks, Check{
+		Command:  command,
+		ExitCode: exitCode,
+		Label:    label,
+		At:       Now(),
+	})
+	return s.WriteSession(session)
+}
+
+// CurrentSessionID returns the session id, or "".
+func (s *Store) CurrentSessionID() string {
+	return s.ReadSession().SessionID
+}
+
+// Backup stores a file's contents under its digest, and returns the path.
+//
+// The backup is how a file changed while the gate was shut gets restored.
+func (s *Store) Backup(path string) (string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	digest := Digest(data)
+	target := filepath.Join(s.BackupsDir(), digest)
+	if _, err := os.Stat(target); err == nil {
+		return target, nil
+	}
+	if err := WriteFileAtomic(target, data, 0o644); err != nil {
+		return "", err
+	}
+	return target, nil
+}
+
+// RestoreBackup writes a backed-up file back to its path.
+func (s *Store) RestoreBackup(digest, path string) error {
+	data, err := os.ReadFile(filepath.Join(s.BackupsDir(), digest))
+	if err != nil {
+		return err
+	}
+	return WriteFileAtomic(path, data, 0o644)
+}
+
+// SnapshotPath is the path of the snapshot of one tool call.
+func (s *Store) SnapshotPath(toolUseID string) string {
+	return filepath.Join(s.SnapshotsDir(), toolUseID+".json")
+}
+
+// WriteSnapshot stores the snapshot of a tool call.
+//
+// The snapshot is what gate-bash-after diffs the repository against, to
+// notice a file that changed while the gate was shut.
+func (s *Store) WriteSnapshot(toolUseID string, data []byte) error {
+	return WriteFileAtomic(s.SnapshotPath(toolUseID), data, 0o644)
+}
+
+// ReadSnapshot reads a snapshot. A missing snapshot is not an error.
+func (s *Store) ReadSnapshot(toolUseID string) ([]byte, error) {
+	data, err := os.ReadFile(s.SnapshotPath(toolUseID))
+	if err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
+// TraceSnapshot is the cached criterion-to-test mapping.
+type TraceSnapshot struct {
+	Spec      string              `json:"spec"`
+	Scope     string              `json:"scope"`
+	At        string              `json:"at"`
+	Criteria  map[string][]string `json:"criteria"`
+	Missing   []string            `json:"missing"`
+	MoreThan1 []string            `json:"more_than_one"`
+	Orphans   []string            `json:"orphans"`
+}
+
+// WriteTrace caches the trace.
+func (s *Store) WriteTrace(snapshot TraceSnapshot) error {
+	return WriteJSON(s.StatePath(TraceFile), snapshot)
+}
+
+// ReadTrace reads the cached trace. A missing trace is not an error.
+func (s *Store) ReadTrace() (TraceSnapshot, bool) {
+	var snapshot TraceSnapshot
+	if err := ReadJSON(s.StatePath(TraceFile), &snapshot); err != nil {
+		return TraceSnapshot{}, false
+	}
+	return snapshot, true
+}
+
+// EnsureDirs creates the plugin's directories.
+func (s *Store) EnsureDirs() error {
+	for _, dir := range []string{s.StateDir(), s.SpecsDir(), s.SnapshotsDir(), s.BackupsDir()} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Slug turns a title into a directory-safe name.
+func Slug(title string) string {
+	var b strings.Builder
+	lastDash := false
+	for _, r := range strings.ToLower(title) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+			b.WriteRune(r)
+			lastDash = false
+		default:
+			if !lastDash && b.Len() > 0 {
+				b.WriteRune('-')
+				lastDash = true
+			}
+		}
+	}
+	return strings.Trim(b.String(), "-")
+}

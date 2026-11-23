@@ -6,7 +6,7 @@ What each directory holds, and the phase that fills it. The task list is
 | Path | Holds | Phase |
 |---|---|---|
 | `cmd/frontend-craft/` | The one entry point. Everything else is a package under `internal/`. | 0 |
-| `internal/hookproto/` | The hook contract: the three-channel decision, the fail-open wrapper, the hook registry. | 0 (registry), 2 (protocol) |
+| `internal/hookproto/` | The hook contract: the three-channel decision, the fail-open wrapper, the hook registry. | 0 (registry), 1 (protocol) |
 | `internal/state/` | Atomic JSON state under `.claude/fe/state/`: session, approvals, reviews, findings, trace. | 1 |
 | `internal/spec/` | Parsing `spec.md`, `scenarios.md`, `tasks.md`; the criterion-ID rule; the trace matcher. | 1 |
 | `internal/gate/` | Gate-shut computation, source vs. test classification, the Gate A and Gate B verdicts. | 2 |

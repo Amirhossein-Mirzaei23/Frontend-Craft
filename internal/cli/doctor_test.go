@@ -234,7 +234,7 @@ func TestSplitFlag(t *testing.T) {
 // works when it does not.
 func TestRunRejectsAnUnknownCommand(t *testing.T) {
 	var out, errOut bytes.Buffer
-	if code := Run([]string{"spec", "new"}, &out, &errOut); code != 2 {
+	if code := Run([]string{"frobnicate"}, &out, &errOut); code != 2 {
 		t.Errorf("an unknown command should exit 2, got %d", code)
 	}
 	if !strings.Contains(errOut.String(), "unknown command") {

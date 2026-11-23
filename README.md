@@ -32,6 +32,27 @@ should use one plugin or the other, not both (D4 in [PLAN.md](./PLAN.md)).
 The plugin detects the stack on first use and writes nothing to the host
 repository until a spec starts.
 
+## The workflow so far
+
+Phase 0 shipped the plugin and the binary. Phase 1 shipped the spec core:
+
+```bash
+frontend-craft spec new health-check --title "Add a health check page"
+# write the spec, then have the developer approve it
+frontend-craft approve
+frontend-craft spec status
+frontend-craft spec trace
+```
+
+`approve` is a human action. It refuses a spec with an open question — the
+agent must ask, not assume — and it binds the approval to the SHA-256 of
+`spec.md`. Edit the spec afterwards and the state turns to `stale`: the gate
+shuts until the developer approves the change.
+
+`spec trace` maps every acceptance criterion to the test that names it. A
+criterion with no test fails the trace, and a criterion with two is a warning:
+a criterion that needs two tests is usually two criteria.
+
 ## Build
 
 ```bash
