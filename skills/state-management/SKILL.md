@@ -11,8 +11,8 @@ fails, is cancelled, or arrives late.
 
 This skill is about **ownership and transitions**. It is not about styling, component
 structure, or how a framework fetches data — those live in
-[`component-design`](../component-design/SKILL.md) and in the `framework-data` skill
-that is still to come.
+[`component-design`](../component-design/SKILL.md) and
+[`framework-data`](../framework-data/SKILL.md).
 
 ## Load and route boundary
 
@@ -278,8 +278,9 @@ detected stack before implementing.
   [`next`](../../stacks/next/lenses.md), [`vue`](../../stacks/vue/lenses.md),
   [`nuxt`](../../stacks/nuxt/lenses.md), [`angular`](../../stacks/angular/lenses.md) —
   each states what the lenses above mean for that stack.
-- The state-management standards file is a Phase 5.11 deliverable and is **not
-  present yet**. Do not cite rules from it.
+- [`state management standards`](../../standards/state_management_standards.ai.md)
+  — the plugin defaults for ownership, transitions, mutations, persistence, and
+  hydration.
 
 ## Implementation workflow
 
@@ -328,10 +329,11 @@ Name the criterion ID first in the test title, so `frontend-craft spec trace` ca
 prove the mapping. Assert on what a user can observe — rendered output, callbacks,
 network calls — not on the internals of the store.
 
-The `frontend-testing` skill is a Phase 5.8 deliverable and is **not present yet**.
-This section does not duplicate it: it covers the state transitions to assert, not the
-choice of unit versus e2e, the assertion library, or the runner. Those follow the
-pack's checks and the repository's established test path.
+The [`frontend-testing`](../frontend-testing/SKILL.md) skill now covers which
+layer proves a state transition and what its assertion looks like. This section
+does not duplicate it: it covers the state transitions to assert, not the
+choice of unit versus e2e, the assertion library, or the runner. Those follow
+the pack's checks and the repository's established test path.
 
 ## Review checklist
 

@@ -9,11 +9,12 @@ that route by what the diff actually touches.
 
 > **Status: Phase 5 (content — skills, standards, commands).** The plugin is wired, the
 > binary ships, the spec gate enforces itself, the five stack packs are available, and
-> the review routing decides which lenses a diff earns. The first four skills now ship:
-> `craft` (the router), `spec`, `component-design` and `state-management`. The
-> remaining Phase 5 content — the styling, framework-data, testing and review skills,
-> the standards and the slash commands — follows. See
-> [`TASKS.md`](./TASKS.md) for the plan and [`PLAN.md`](./PLAN.md) for the design.
+> the review routing decides which lenses a diff earns. The first thirteen skills now
+> ship: `craft` (the router), `spec`, `component-design`, `state-management`,
+> `styling-discipline`, `framework-data`, `frontend-testing`, `review-protocol`,
+> `minimal-code`, `validation-discipline`, `test-discipline`, `debugging`, and
+> `git-hygiene`. The five plugin standards now ship; the remaining Phase 5 content —
+> project standards layering and slash commands — follows. See [`TASKS.md`](./TASKS.md) for the plan and [`PLAN.md`](./PLAN.md) for the design.
 
 ## Install
 
@@ -39,8 +40,26 @@ repository until a spec starts.
 
 Phase 0 shipped the plugin and the binary. Phase 1 shipped the spec core. Phase 2 shipped
 the gates. Phase 3 adds repository-aware stack detection and five validated packs.
-Phase 4 adds the review routing and the second gate. Phase 5 is writing the skills
-the workflow loads, the standards behind them, and the slash commands.
+Phase 4 adds the review routing and the second gate. Phase 5 has shipped the skills
+and plugin standards; project standards layering and the slash commands remain.
+
+The skills that ship today:
+
+| Skill | Loads when |
+|---|---|
+| [`craft`](./skills/craft/SKILL.md) | any frontend coding request — it classifies the route first |
+| [`spec`](./skills/spec/SKILL.md) | writing, changing, approving, or tracing a spec |
+| [`component-design`](./skills/component-design/SKILL.md) | creating or changing a component |
+| [`state-management`](./skills/state-management/SKILL.md) | adding state, a store, a cache, or a form |
+| [`styling-discipline`](./skills/styling-discipline/SKILL.md) | touching CSS, Tailwind, or a design-system primitive |
+| [`framework-data`](./skills/framework-data/SKILL.md) | reading or writing data through the framework — server, client, cache, mutations |
+| [`frontend-testing`](./skills/frontend-testing/SKILL.md) | choosing assertions, writing a test, deciding unit versus e2e coverage |
+| [`review-protocol`](./skills/review-protocol/SKILL.md) | reviewing diffs and producing Gate B evidence |
+| [`minimal-code`](./skills/minimal-code/SKILL.md) | keeping implementation within the approved contract |
+| [`validation-discipline`](./skills/validation-discipline/SKILL.md) | selecting and recording meaningful checks |
+| [`test-discipline`](./skills/test-discipline/SKILL.md) | keeping frontend tests contractual and isolated |
+| [`debugging`](./skills/debugging/SKILL.md) | diagnosing failures from evidence to root cause |
+| [`git-hygiene`](./skills/git-hygiene/SKILL.md) | preserving repository state and scoped diffs |
 
 ```bash
 frontend-craft stack detect

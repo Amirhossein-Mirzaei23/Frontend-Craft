@@ -70,10 +70,9 @@ compose it.
 
 ## Accessibility
 
-Read the [`accessibility` lens](../../lenses/accessibility.md) alongside this skill.
-The planned [accessibility standards](../../PLAN.md#11-standards) are a Phase 5.11
-deliverable and are not present yet; do not invent or cite rules from an unavailable
-standards file.
+Read the [`accessibility` lens](../../lenses/accessibility.md) and the
+[`accessibility standards`](../../standards/accessibility_standards.ai.md) alongside
+this skill.
 
 Make these behaviours explicit in the component contract and implementation:
 
@@ -170,4 +169,6 @@ current testing decision is not resolved by this skill. Do not implement the Pha
 - [`accessibility` lens](../../lenses/accessibility.md) — names, focus, keyboard, labels, and live regions.
 - [`state-management` skill](../state-management/SKILL.md) — state ownership, transitions, persistence and hydration.
 - [`PLAN.md` §10](../../PLAN.md#10-skills) — the skill inventory.
-- [`PLAN.md` §11](../../PLAN.md#11-standards) — planned standards, including accessibility standards.
+- [`component design standards`](../../standards/component_design_standards.ai.md)
+  and [`accessibility standards`](../../standards/accessibility_standards.ai.md) —
+  plugin defaults for contracts and accessible components.

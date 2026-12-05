@@ -301,21 +301,40 @@ plan's §13 surface and nothing more — the check *tiers* (`required`, `conditi
 - [x] **5.3** The `spec` skill.
 - [x] **5.4** The `component-design` skill.
 - [x] **5.5** The `state-management` skill.
-- [ ] **5.6** The `styling-discipline` skill.
-- [ ] **5.7** The `framework-data` skill — the piece `craft-workflow` has no
+- [x] **5.6** The `styling-discipline` skill.
+- [x] **5.7** The `framework-data` skill — the piece `craft-workflow` has no
       equivalent of; where the framework-specific traps live.
-- [ ] **5.8** The `frontend-testing` skill.
-- [ ] **5.9** The `review-protocol` skill.
-- [ ] **5.10** Cross-cutting skills inherited from `craft-workflow`'s model —
+- [x] **5.8** The `frontend-testing` skill.
+- [x] **5.9** The `review-protocol` skill.
+- [x] **5.10** Cross-cutting skills inherited from `craft-workflow`'s model —
       `minimal-code`, `validation-discipline`, `test-discipline`, `debugging`,
       `git-hygiene`.
-- [ ] **5.11** The five standards — `component_design_standards.ai.md`,
+- [x] **5.11** The five standards — `component_design_standards.ai.md`,
       `frontend_performance_standards.ai.md`, `accessibility_standards.ai.md`,
       `state_management_standards.ai.md`, `testing_standards.ai.md`.
 - [ ] **5.12** Standards layering — project (`<repo>/aidocs/`) over plugin
       (`standards/`); read by section via `frontend-craft std`; a team-owned rule is
       renamed `.human.md`.
 - [ ] **5.13** The slash commands.
+
+**5.10 verified (2026-12-05):** `minimal-code`, `validation-discipline`,
+`test-discipline`, `debugging`, and `git-hygiene` ship as concise, frontend-adapted
+cross-cutting skills. They link to `craft` for route boundaries and to the detailed
+frontend testing, review, state, data, and styling skills without claiming future
+standards, hooks, or commands. The skills index and README list all five as shipped;
+5.11 and later remain open.
+
+**5.11 verified (2026-12-05):** The five plugin defaults in `standards/` ship with
+focused MUST/SHOULD guidance for component design, performance, accessibility,
+state management, and testing. They link to the detailed skills, lenses, and stack
+addenda without implementing project layering or `frontend-craft std`; 5.12 and
+5.13 remain open.
+
+**5.9 verified (2026-12-05):** `skills/review-protocol/SKILL.md` documents the
+lens-floor review workflow, Gate B evidence, finding lifecycle and severity ceilings,
+reviewer boundaries, reviewer/deep-reviewer roles, and developer-only adjudication;
+its examples use the supported review CLI surface. The repository checks below are
+run after the final edit.
 
 **Done when:** `/frontend-craft` classifies a sample request into the right route and
 states one reason, and the 15–20 examples all classify the way the table says they
@@ -380,6 +399,107 @@ state-management standards file (5.11) and the `frontend-testing` skill (5.8) ar
 named as not yet present, and the testing section covers the observable state
 transitions only. `skills/README.md` marks the skill shipped, and
 `skills/component-design/SKILL.md` links it instead of calling it future work.
+`git diff --check`, `go test ./... -count=1` and `make check` are clean.
+
+**5.6 verified (2026-12-05):** `skills/styling-discipline/SKILL.md` ships. Its
+frontmatter names the load condition — touching CSS, Tailwind, or a
+design-system primitive. It states the styling contract as six rules: semantic
+tokens instead of scattered raw values, one source per kind of value (colour,
+spacing, typography, radii, shadows, motion), names that describe a role rather
+than a palette, component and page boundaries, global-versus-local rules, and
+cascade, specificity, and layering discipline. It covers responsive behaviour
+(both layouts designed, content-driven breakpoints, container boundaries, no
+accidental overflow, no fixed dimensions that break real content), themes and
+modes (light/dark, RTL via logical properties, forced colours, reduced motion,
+no theme-specific literal outside the token layer), the eight interactive states
+with a visible focus indicator and colour never the only signal, typography and
+layout (readable scale, bounded line length, stable layout while loading,
+localisation-safe sizing, no hack that hides content), motion (purposeful only,
+reduced-motion fallback, no layout animation), and the discipline for extending
+a design system rather than adding a one-off. It states the raw-value and
+inline-style rules from PLAN §9.2 — no raw hex outside the token file, no
+inline layout styles where the stack has a utility — and says plainly that the
+Phase 6 `component-gate` and `a11y-static` hooks **do not exist yet**, so the
+rules are enforced by hand. Framework guidance covers React/Next.js, Vue/Nuxt,
+Angular, CSS modules, utility CSS, and shared/global styles, and links the three
+lenses, the five stack addenda, `component-design`, and `state-management`. It
+does **not** copy the route table — it links to `craft` — and it claims nothing
+that does not exist: the styling standards file (5.11) and the `frontend-testing`
+skill (5.8) are named as not yet present. `skills/README.md` marks the skill
+shipped, `README.md` lists it among the shipped skills, and `git diff --check`,
+`go test ./... -count=1` and `make check` are clean.
+
+**5.7 verified (2026-12-05):** `skills/framework-data/SKILL.md` ships. Its
+frontmatter names the load condition — reading or writing data through the
+framework. It says `craft` loads first so the request is classified before the
+data workflow is selected, and it links the route table instead of copying it.
+It states the data boundary as four questions: server-owned data versus
+client-owned state, server rendering versus client rendering, request scope
+versus application scope, and public data versus secrets. It covers the data
+lifecycle — initial loading, cached/reused, empty, success, error, retry,
+cancellation, stale, invalidated — with empty distinguished from loading and
+from error, and it covers SSR and hydration (no duplicate server/client
+request, a matching first client render, serialisable payloads only, no
+request-specific data leaking across users, no browser-only API in server
+code), request correctness (stable and complete cache keys, deduplication,
+abort and cleanup, the race, an explicit cache lifetime, an explicit
+revalidation/invalidation rule, no accidental fetch-everything), and
+authentication and security (secrets server-side, authentication and
+authorisation inside the server action and server route, no trust in
+client-provided identity, no private upstream response forwarded verbatim,
+external data validated). It separates reads from writes, defines pending,
+success, failure, and cancellation, and hands optimistic updates to
+`state-management`. Framework guidance is concise and per stack — Next.js
+(Server/Client Components, server actions, route handlers, serialisable props,
+caching and revalidation), Nuxt (`useAsyncData`/`useFetch`, stable keys, SSR
+payload reuse, `lazy`/`immediate`, `server/` routes, runtime config), Vue
+(composables, Pinia boundaries, cleanup, SSR-safe initialisation), and Angular
+(`HttpClient`, signals and RxJS, the correct cancellation operator, teardown,
+interceptors, error and retry boundaries, SSR transfer). It says when to use a
+framework data primitive versus a direct request, and when the request belongs
+in a server boundary. It links `state-management`, `component-design`, the
+`state`, `logic`, `security` and `performance` lenses, and the five stack
+addenda, and it claims nothing that does not exist: the standards files (5.11)
+and the `frontend-testing` skill (5.8) are named as not yet present. The two
+skills that described `framework-data` as future — `state-management` and
+`styling-discipline` — now link it, and their `frontend-testing` references
+remain accurate. `skills/README.md` marks the skill shipped, `README.md` lists
+it, and `git diff --cached --check`, `git diff --check`,
+`go test ./... -count=1` and `make check` are clean.
+
+**5.8 verified (2026-12-05):** `skills/frontend-testing/SKILL.md` ships. Its
+frontmatter names the load condition — choosing assertions, writing a test, or
+deciding unit versus e2e coverage. It says `craft` loads first so the route is
+classified before the testing workflow is selected, and it links the route table
+instead of copying it. It states the testing boundary as six rules: test
+observable behaviour and public contracts, prefer behaviour assertions over
+implementation details, use the criterion ID in the test title when a spec
+exists, exactly one test per criterion, no tests written to raise coverage, and
+no snapshot spam or unstable snapshots. It gives a table of the layers — unit,
+component, integration, browser/e2e, accessibility, SSR/hydration, Storybook —
+with what each proves and does not prove, and the rule to choose the lowest
+layer that proves the behaviour. It covers the frontend-specific behaviours:
+the data states (loading, empty, success, error, retry, cancellation, stale),
+keyboard and focus, accessible names, labels, roles, and announcements, the
+controlled and uncontrolled contracts, the server/client and SSR hydration
+boundary, the authenticated and unauthenticated paths, the mutation paths
+(success, failure, duplicate submission, rollback, invalidation), and
+viewport-dependent behaviour when it is contractual. It states the isolation
+rules — no shared mutable state, mocks and stores reset, mounted components and
+subscriptions cleaned up, no reliance on test order, the wall clock, random
+data, or external services, and deterministic retries and races. Framework
+guidance is concise for React/Next.js, Vue/Nuxt, Angular, and browser tests. It
+keeps the decided choices: Storybook's test-runner is v1's only visual and
+component-testing tool (D3), **Q2 is not resolved**, `testing_standards.ai.md`
+does not exist yet, the Phase 6 hooks and the tiered check command are not
+implemented, and the deep checks (e2e, a11y, Lighthouse, bundle analysis,
+Storybook test-runner) are recorded separately from the required Gate A set
+unless the project's configuration promotes them. It links `component-design`,
+`state-management`, `framework-data`, `styling-discipline`, the `spec`,
+`component`, `accessibility`, `state` and `logic` lenses, and the five stack
+addenda. The three skills that described `frontend-testing` as future —
+`state-management`, `styling-discipline` and `framework-data` — now link it.
+`skills/README.md` marks the skill shipped, `README.md` lists it, and
 `git diff --check`, `go test ./... -count=1` and `make check` are clean.
 
 ---
