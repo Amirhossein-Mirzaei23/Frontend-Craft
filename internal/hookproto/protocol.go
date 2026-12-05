@@ -82,6 +82,14 @@ type ToolInput struct {
 	Content string `json:"content"`
 	// NewString is the replacement, for Edit.
 	NewString string `json:"new_string"`
+	// SubagentType is the agent that is being spawned, for Agent and Task.
+	SubagentType string `json:"subagent_type"`
+	// Description is the task's one-line description, for Agent and Task.
+	Description string `json:"description"`
+	// Prompt is the task's prompt, for Agent and Task.
+	Prompt string `json:"prompt"`
+	// Model is the model the agent should run on, when the caller names one.
+	Model string `json:"model"`
 }
 
 // WriteInput returns the tool input of the payload.

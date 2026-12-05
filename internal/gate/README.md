@@ -62,6 +62,51 @@ extensions the detected stack pack declares.
 The last two are the deliberate exception to the fail-open rule: a command
 the scanner cannot reason about might be a write.
 
+## The two verdicts
+
+Phase 2 computed the gate state. Phase 4 reads the recorded evidence and
+answers whether the work may be claimed as done.
+
+### Gate A — the spec is verified
+
+| Requirement | Evidence |
+|---|---|
+| every criterion has exactly one test | the cached trace, with no missing criterion |
+| the trace is not stale | the trace ran after the last change |
+| the pack's required checks passed | the recorded checks, with exit code 0 |
+| the checkpoint command passed | the recorded check for the session's checkpoint |
+
+The required checks are the pack's own `tests`, `types`, `lint` and `format`
+groups, plus `build` when the diff touches the pack's `routes` or `api`
+group — a route change is where a build-only failure appears, and a
+component change is not.
+
+A recorded check **expires** when the code changes after it ran. Re-running
+the same code does not expire it.
+
+### Gate B — the review is green
+
+| Requirement | Evidence |
+|---|---|
+| a review round is recorded | `reviews.json` |
+| a reviewer really ran | the spawn the `agent-gate` hook recorded |
+| the lenses that ran cover the lens floor | the floor, computed from the diff |
+| no confirmed finding of critical or high severity is unadjudicated | `findings.json` |
+
+The lens floor comes from the `lens` package. The reviewer may go below it
+never, and it may add a lens the diff earns.
+
+A review round with no spawn behind it is refused: that is the faking the
+`agent-gate` hook exists to stop.
+
+### When the verdicts apply
+
+The Stop hook reads the verdicts once the spec **and** the scenarios are
+approved. Before that, the agent may not write the code or the tests, so the
+work cannot legitimately be finished and the session belongs to the
+developer. A gate that locks the agent out of its own turn is a gate people
+turn off.
+
 ## The allowlist
 
 `.claude/fe/config.json` is the developer's:

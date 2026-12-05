@@ -1,0 +1,47 @@
+{
+  "schema_version": 2,
+  "id": "nuxt",
+  "label": "Nuxt",
+  "emoji": "N",
+  "language": "typescript",
+  "priority": 90,
+  "detect": {
+    "any_file": ["nuxt.config.js", "nuxt.config.mjs", "nuxt.config.ts"],
+    "any_dependency": ["nuxt"]
+  },
+  "source_extensions": [".ts", ".tsx", ".js", ".jsx", ".vue", ".mjs", ".mts"],
+  "exclude_paths": [".nuxt/", ".output/", "node_modules/", "dist/", "coverage/"],
+  "tests": {
+    "globs": ["test/**/*.test.{ts,js}", "test/**/*.spec.{ts,js}", "**/*.test.{ts,js}", "**/*.spec.{ts,js}"],
+    "extensions": [".ts", ".js", ".vue"],
+    "e2e_globs": ["test/e2e/**/*", "tests/e2e/**/*", "playwright/**/*"],
+    "id_rule": "Put the criterion ID first: it('CUI-1: given ..., when ..., then ...', ...)."
+  },
+  "checks": {
+    "tests": [
+      {"when_dependency": "@nuxt/test-utils", "run": "{pm} exec vitest run --project nuxt"},
+      {"when_dependency": "vitest", "run": "{pm} exec vitest run"}
+    ],
+    "types": [{"when_dependency": "nuxt", "run": "{pm} exec nuxt typecheck"}],
+    "lint": [{"when_dependency": "eslint", "run": "{pm} exec eslint ."}],
+    "format": [
+      {"when_script": "format:check", "run": "{pm} run format:check"},
+      {"when_dependency": "prettier", "run": "{pm} exec prettier --check ."}
+    ],
+    "build": [{"when_dependency": "nuxt", "run": "{pm} exec nuxt build"}],
+    "e2e": [{"when_dependency": "@playwright/test", "run": "{pm} exec playwright test"}]
+  },
+  "paths": {
+    "components": ["components/**/*.vue", "components/**/*.{ts,js}", "pages/**/*.vue"],
+    "routes": ["pages/**/*.vue", "layouts/**/*.vue", "server/api/**/*", "server/routes/**/*", "middleware/**/*"],
+    "hooks": ["composables/**/*", "**/use[A-Z]*.{ts,js}"],
+    "state": ["stores/**/*", "**/*.store.{ts,js}", "composables/**/*"],
+    "styles": ["**/*.css", "**/*.scss", "assets/**/*"],
+    "api": ["server/api/**/*", "server/routes/**/*"],
+    "auth": ["middleware/**/*", "server/middleware/**/*"],
+    "payments": ["**/checkout/**/*", "**/payment/**/*", "**/billing/**/*"]
+  },
+  "skills": ["component-design", "state-management", "styling-discipline", "framework-data"],
+  "standards": ["component_design_standards", "frontend_performance_standards", "accessibility_standards"],
+  "lenses": "lenses.md"
+}

@@ -7,10 +7,13 @@ It gives frontend work (Nuxt, Next.js, Vue, React, Angular) the same discipline
 before code exists, criterion-to-test traceability, two gates, and review lenses
 that route by what the diff actually touches.
 
-> **Status: Phase 2 (the gates).** The plugin is wired and the binary ships;
-> the spec gate now enforces itself, the stack packs and the board arrive in
-> later phases. See [`TASKS.md`](./TASKS.md) for the plan and
-> [`PLAN.md`](./PLAN.md) for the design.
+> **Status: Phase 5 (content — skills, standards, commands).** The plugin is wired, the
+> binary ships, the spec gate enforces itself, the five stack packs are available, and
+> the review routing decides which lenses a diff earns. The first four skills now ship:
+> `craft` (the router), `spec`, `component-design` and `state-management`. The
+> remaining Phase 5 content — the styling, framework-data, testing and review skills,
+> the standards and the slash commands — follows. See
+> [`TASKS.md`](./TASKS.md) for the plan and [`PLAN.md`](./PLAN.md) for the design.
 
 ## Install
 
@@ -34,28 +37,26 @@ repository until a spec starts.
 
 ## The workflow so far
 
-Phase 0 shipped the plugin and the binary. Phase 1 shipped the spec core.
-Phase 2 shipped the gates:
+Phase 0 shipped the plugin and the binary. Phase 1 shipped the spec core. Phase 2 shipped
+the gates. Phase 3 adds repository-aware stack detection and five validated packs.
+Phase 4 adds the review routing and the second gate. Phase 5 is writing the skills
+the workflow loads, the standards behind them, and the slash commands.
 
 ```bash
-frontend-craft spec new health-check --title "Add a health check page"
-# write the spec, then have the developer approve it
-frontend-craft approve
-frontend-craft spec status
-frontend-craft spec trace
+frontend-craft stack detect
+frontend-craft stack checks
+frontend-craft stack skills
+frontend-craft stack paths
+frontend-craft stack lens
 ```
 
-`approve` is a human action. It refuses a spec with an open question — the
-agent must ask, not assume — and it binds the approval to the SHA-256 of
-`spec.md`. Edit the spec afterwards and the state turns to `stale`: the gate
-shuts until the developer approves the change.
-
-`spec trace` maps every acceptance criterion to the test that names it. A
-criterion with no test fails the trace, and a criterion with two is a warning:
-a criterion that needs two tests is usually two criteria.
+Detection inspects the repository root and two directory levels below it. A directory can
+match more than one pack; the primary pack uses priority `nuxt` 90, `next` 85, `angular`
+80, `vue` 75, and `react` 70, while lower-priority matches remain visible as secondary
+packs. `stack checks` prints each command and the evidence that selected it. Missing or
+ambiguous lockfiles leave `{pm}` commands unresolved instead of guessing.
 
 ### The gates
-
 While the spec is not approved, no **source** file is written; while the
 scenarios are not approved, no **test** file is written. The hooks enforce it
 on the Write and Edit tools and on the shell:
@@ -71,6 +72,12 @@ on the Write and Edit tools and on the shell:
   the rule the human owns.
 - `gate-bash-after` diffs the repository after a Bash call and reports a
   source or test file that changed while the gate was shut.
+- `agent-gate` records every agent the plugin lets run, so a review round
+  cannot be faked, and refuses a cheap model for a coder when the spec
+  carries `Risk: high`.
+- `verify-gates` refuses to end a session whose Gate A or Gate B evidence is
+  missing: no recorded checks, no criterion trace, no review round, lenses
+  that do not cover the floor, or a confirmed finding waiting for a ruling.
 
 A command the plugin genuinely cannot prove is safe can be allowlisted by the
 developer in `.claude/fe/config.json`:
@@ -80,6 +87,52 @@ developer in `.claude/fe/config.json`:
 ```
 
 The file belongs to the developer: the agent may not write it.
+
+### The lenses and Gate B
+The diff decides which lenses the review has to cover:
+
+```bash
+frontend-craft lens floor        # the lenses this diff earns
+frontend-craft lens list         # the eight lenses and their severity ceilings
+frontend-craft lens show spec    # one lens file
+```
+
+The floor is computed from the committed, the uncommitted and the untracked
+paths, matched against the paths map of the pack that owns each path. A
+component earns `spec`, `style`, `component` and `accessibility`; a checkout
+page earns `security` and `logic` on top; a spec with `Risk: high` adds
+`logic` and `security` whatever the diff touches. The eight lenses live in
+[`lenses/`](./lenses), and each stack pack adds its own traps in
+`stacks/<stack>/lenses.md`.
+
+The reviewer records what it found, and the recording is the evidence:
+
+```bash
+frontend-craft review record --agent reviewer --lenses spec,component \
+  --finding '{"id":"F-1","lens":"component","severity":"critical","status":"confirmed","title":"the input is uncontrolled when no value is passed"}'
+frontend-craft review status
+```
+
+A confirmed finding of severity critical or high holds the end of the session
+until the **developer** rules on it — `frontend-craft review adjudicate F-1
+--status accepted --note "…"` — and the agent is refused that command, the
+same way it is refused the approval.
+
+The Stop hook enforces the two gates once the spec **and** the scenarios are
+approved. Before that, the work cannot legitimately be finished, and the
+session belongs to the developer: a gate that locks the agent out of its own
+turn is a gate people turn off.
+
+The three agents in [`agents/`](./agents) do the work: `reviewer` and
+`deep-reviewer` review a diff against the floor, `coder` implements a spec
+and records the checks.
+
+```bash
+frontend-craft check --label tests -- npm test
+```
+
+records the exit code of a command. A check that is not recorded is a check
+that did not happen, however green it was in the output.
 
 ## Build
 
@@ -105,6 +158,43 @@ without a reinstall.
 The cost is real: roughly 25–35 MB of binaries in the git history. The plan
 records the alternative (a download-on-first-use shim) and why it was rejected —
 it needs network access at install time and breaks in air-gapped setups.
+
+## Model provider
+
+This repository talks to no model API of its own. When you want the coding
+agent to run on [Numes](https://numes.ai) instead of its default provider, the
+provider lives in the agent's own configuration, not in this repository:
+
+```yaml
+# ~/.omp/agent/models.yml
+providers:
+   numes:
+      baseUrl: https://api.numes.ai/api/v1
+      api: openai-completions
+      apiKey: NUMES_API_KEY # the name of an environment variable, not a key
+      authHeader: true
+      discovery:
+         type: openai-models-list # GET {baseUrl}/models, the live catalogue
+         injectV1: false # baseUrl already ends in /api/v1
+      compat:
+         supportsStore: false # the API rejects store
+         supportsDeveloperRole: false # instructions go as a system message
+         supportsReasoningEffort: false # no effort on statically declared models
+         maxTokensField: max_tokens
+```
+
+The key goes in `.env` at the repository root; it is gitignored, and
+`.env.example` is the committed template.
+
+```bash
+cp .env.example .env
+# paste the key from https://numes.ai/dashboard/keys after NUMES_API_KEY=
+```
+
+The agent reads `.env` from its launch directory, so a session started in this
+repository picks the key up with no shell export. Numes model IDs are
+`author/model` slugs, so a model is selected as `numes/openai/gpt-6-luna`;
+`omp models find <substring>` lists what the key can reach.
 
 ## Namespaces
 

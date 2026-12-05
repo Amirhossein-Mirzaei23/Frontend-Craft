@@ -17,3 +17,25 @@ Implemented in Phase 1:
   holds a `.git` entry.
 
 The contract is craft-workflow's, with the namespace changed. See PLAN.md §7.
+
+## Phase 4 — the review records
+
+Three more files live in the state directory:
+
+| File | Holds |
+|---|---|
+| `reviews.json` | the review rounds: the lenses that ran, and the findings they produced |
+| `findings.json` | the findings, with their status and their ruling |
+| `spawns.json` | the agents the plugin let run |
+
+**A review round is evidence only when a reviewer really ran.** The
+`agent-gate` hook records the spawn before the agent starts, and the Stop
+hook refuses a round that has no spawn behind it. A round the agent wrote by
+hand is a round nobody performed.
+
+**A finding is closed by the developer, not by the reviewer.** A finding
+carries a status (`open`, `confirmed`, `rejected`) and, once the developer
+has ruled on it, an adjudication. A confirmed finding of severity critical
+or high blocks the end of the session until the ruling is recorded — the
+`protect-approval` hook refuses the agent running the adjudication, the same
+way it refuses the agent approving its own spec.

@@ -201,26 +201,26 @@ a session that still holds an unrestored violation.
 
 ~1,300 lines + 10 pack files · 4–5 sessions
 
-- [ ] **3.1** `internal/stack` — pack loader, detection, per-directory ownership, check
+- [x] **3.1** `internal/stack` — pack loader, detection, per-directory ownership, check
       resolution, `{pm}` resolution (`pnpm-lock.yaml` → `pnpm`, `yarn.lock` → `yarn`,
       `bun.lock`/`bun.lockb` → `bun`, `package-lock.json` → `npm`).
-- [ ] **3.2** Detection depth — repo root + **two directory levels below**; a path is
+- [x] **3.2** Detection depth — repo root + **two directory levels below**; a path is
       attributed to the nearest owning pack.
-- [ ] **3.3** Pack schema v2 implemented (per §8) — `detect`, `source_extensions`,
+- [x] **3.3** Pack schema v2 implemented (per §8) — `detect`, `source_extensions`,
       `exclude_paths`, `tests`, `checks`, `paths`, `skills`, `standards`, `lenses`.
-- [ ] **3.4** `stacks/next/` — `stack.json` + `lenses.md`. Never emits `next lint`
-      (removed in Next 16); emits `{pm} exec eslint .`, requires ESLint 9+.
-- [ ] **3.5** `stacks/nuxt/` — `stack.json` + `lenses.md`. `nuxt typecheck`,
-      `nuxt build`, Vitest with the `nuxt` environment project.
-- [ ] **3.6** `stacks/vue/` — `stack.json` + `lenses.md`.
-- [ ] **3.7** `stacks/react/` — `stack.json` + `lenses.md`.
-- [ ] **3.8** `stacks/angular/` — `stack.json` + `lenses.md`. Detects the runner from
+- [x] **3.4** `stacks/next/` — `stack.json` + `lenses.md`. Never emits `next lint`;
+      emits `{pm} exec eslint .`, requires an ESLint dependency.
+- [x] **3.5** `stacks/nuxt/` — `stack.json` + `lenses.md`. `nuxt typecheck`,
+      `nuxt build`, and Vitest with the Nuxt environment project.
+- [x] **3.6** `stacks/vue/` — `stack.json` + `lenses.md`.
+- [x] **3.7** `stacks/react/` — `stack.json` + `lenses.md`.
+- [x] **3.8** `stacks/angular/` — `stack.json` + `lenses.md`. Detects the runner from
       `angular.json` (`projects.*.architect.test.builder`); supports Angular 17 → 21+.
-- [ ] **3.9** Priority resolution — `nuxt` (90) > `next` (85) > `angular` (80) >
+- [x] **3.9** Priority resolution — `nuxt` (90) > `next` (85) > `angular` (80) >
       `vue` (75) > `react` (70); the lower pack stays available as a **secondary** pack.
-- [ ] **3.10** CLI — `frontend-craft stack detect|checks|skills|paths|lens`;
+- [x] **3.10** CLI — `frontend-craft stack detect|checks|skills|paths|lens`;
       `stack checks` prints what it resolved **and why**.
-- [ ] **3.11** Fixture repo per stack + pack tests.
+- [x] **3.11** Fixture repo per stack + pack tests.
 
 **Done when:** a fixture repo for each stack detects the right pack and emits the right
 check commands, and a Nuxt repo does not also claim to be plain Vue.
@@ -231,21 +231,60 @@ check commands, and a Nuxt repo does not also claim to be plain Vue.
 
 ~1,200 lines + 8 lens files · 3–4 sessions
 
-- [ ] **4.1** `internal/lens` — lens floor from the diff (committed + uncommitted +
+- [x] **4.1** `internal/lens` — lens floor from the diff (committed + uncommitted +
       untracked); match changed paths against the pack's `paths` map; `Risk: high` adds
       `logic` and `security` unconditionally.
-- [ ] **4.2** The eight lens files — `spec`, `style`, `component`, `accessibility`,
+- [x] **4.2** The eight lens files — `spec`, `style`, `component`, `accessibility`,
       `state`, `performance`, `security`, `logic` — with severity ceilings per §9.
-- [ ] **4.3** `agent-gate` hook — PreToolUse Agent/Task; records reviewer spawns (so
+- [x] **4.3** `agent-gate` hook — PreToolUse Agent/Task; records reviewer spawns (so
       Gate B cannot be faked); refuses a cheap model for a coder on `Risk: high`.
-- [ ] **4.4** `verify-gates` hook — Stop; refuses a `done` or Gate-A claim that the
+- [x] **4.4** `verify-gates` hook — Stop; refuses a `done` or Gate-A claim that the
       recorded checks, the trace, and the review do not support.
-- [ ] **4.5** The `reviewer` and `deep-reviewer` agents + the `coder` agent.
-- [ ] **4.6** Gate B verdict — a review round is recorded, the lenses that ran cover the
+- [x] **4.5** The `reviewer` and `deep-reviewer` agents + the `coder` agent.
+- [x] **4.6** Gate B verdict — a review round is recorded, the lenses that ran cover the
       floor, and no finding is Confirmed-Critical/High and unadjudicated.
 
 **Done when:** a `done` claim is refused without a review round that covers the floor,
 and the diff's path set produces the expected lens set.
+
+**Verified (2026-12-01):** the floor is computed from the committed, the uncommitted
+and the untracked paths of a real repository, and the plan's routing table comes out
+of it: `app/checkout/page.tsx` earns spec, style, component, state, security and
+logic; `app/globals.css` earns style and performance; `components/ui/Button.tsx`
+earns spec, style, component and accessibility; `e2e/checkout.spec.ts` earns spec. A
+nested pack owns its own directory: a Vue sub-directory inside a React repository is
+routed with the Vue pack's paths map. `Risk: high` adds logic and security to a
+stylesheet change on its own. The `agent-gate` hook records the spawn before the
+agent runs and refuses a cheap coder on a high-risk spec; the `verify-gates` hook
+refuses a missing trace, a missing check, a missing review round, a review with no
+reviewer behind it, lenses that do not cover the floor, and a confirmed finding
+waiting for the developer's ruling — and allows the session when the evidence is
+there, when the diff is empty, and while the spec or the scenarios are still
+unapproved (the work cannot legitimately be finished yet). Every hook fails open
+on a malformed payload and honours the kill switch.
+
+Three decisions worth recording:
+
+- **The lens floor is computed from the paths map, not from a hand-written list.**
+  The eight lenses are fixed; what a path earns comes from the group the path
+  matches in the detected pack. A test file earns `spec` and nothing else, and a
+  path that matched `routes` is a page rather than a reusable component, so the
+  `components` group does not apply to it. Those two rules reproduce the plan's
+  routing table exactly, and the reviewer may still add a lens the diff earns.
+- **Gate B needs a spawn, not just a round.** A review round with no agent-gate
+  spawn behind it is refused: a round the agent wrote by hand is a round nobody
+  performed. The spawn is recorded *before* the agent starts, because the record
+  is the evidence that the agent ran at all.
+- **The ruling on a finding is the developer's.** `protect-approval` refuses the
+  agent running `frontend-craft review adjudicate`, the same way it refuses
+  `frontend-craft approve`. A reviewer that closes its own finding makes Gate B
+  theatre.
+
+One thing Phase 4 needed from Phase 6's territory: the `frontend-craft check`
+command. Gate A reads the recorded exit codes of the pack's required checks, and
+without a recorder there is no way to produce that evidence. The command is the
+plan's §13 surface and nothing more — the check *tiers* (`required`, `conditional`,
+`deep`) stay Phase 6's work.
 
 ---
 
@@ -253,15 +292,15 @@ and the diff's path set produces the expected lens set.
 
 ~1,500 lines of Markdown · 3–4 sessions
 
-- [ ] **5.1** **15–20 worked route examples** — the request as a developer would type
+- [x] **5.1** **15–20 worked route examples** — the request as a developer would type
       it, and the route it takes. Must cover **both directions**: a presentational
       component that stays `quick`, and a component carrying a rule that becomes
       `task`. *Write these before 5.2.*
-- [ ] **5.2** The `craft` skill — the router. Carries the §3.1 route table **verbatim**
+- [x] **5.2** The `craft` skill — the router. Carries the §3.1 route table **verbatim**
       plus the 5.1 examples.
-- [ ] **5.3** The `spec` skill.
-- [ ] **5.4** The `component-design` skill.
-- [ ] **5.5** The `state-management` skill.
+- [x] **5.3** The `spec` skill.
+- [x] **5.4** The `component-design` skill.
+- [x] **5.5** The `state-management` skill.
 - [ ] **5.6** The `styling-discipline` skill.
 - [ ] **5.7** The `framework-data` skill — the piece `craft-workflow` has no
       equivalent of; where the framework-specific traps live.
@@ -281,6 +320,67 @@ and the diff's path set produces the expected lens set.
 **Done when:** `/frontend-craft` classifies a sample request into the right route and
 states one reason, and the 15–20 examples all classify the way the table says they
 should.
+
+**Verified (2026-12-05):** `docs/route-examples.md` carries **twenty** worked
+examples — four that stay `quick`, twelve that become `task`, four that force
+`project` — one row per request, with the route and **one** reason from §3.1 in the
+last column. Every trigger in §3.1 is exercised by at least one row, and the
+`quick` side is not a single example: rows 2 and 3 are components that carry nothing
+but presentation, while rows 5 and 6 are the same shape of component carrying a
+rule. The examples spread across Next.js, React, Vue, Nuxt and Angular, because the
+rule reads the same in all of them.
+
+`skills/craft/SKILL.md` is the router: it states that the request is classified
+**before** the workflow is selected, carries PLAN.md §3.1 **verbatim** — every line
+of the section, table and promotion lists — carries the same twenty rows, and gives
+the route-specific behaviour (`quick` has no spec and no gate; `task` runs the spec
+gate, the scenarios gate, Gate A and Gate B; `project` adds `design.md` and the
+sessions). It says plainly that a component does not need a spec by default.
+
+`tests/route_examples_test.go` is the guard: it fails when the skill's copy of §3.1
+or of the rows drifts from `PLAN.md` and the docs, when a row names two reasons
+instead of one, when a trigger loses its example, or when the quick side collapses
+to a single row. The drift check was exercised: a row given a second reason fails
+the test, and the file is restored.
+
+**5.3 verified (2026-12-05):** `skills/spec/SKILL.md` documents the spec workflow
+as the Go implementation actually runs it. Every command it names exists:
+`spec new|status|trace`, `approve [--scenarios]`, `check --label … -- <command>`,
+with the real flags (`--route`, `--title`, `--risk`, `--key`, `--checkpoint`,
+`--session`, `--note`). The `frontend-craft scenarios status|draft|add|set|remove`
+subcommand is **planned but not implemented** — the CLI's own usage says so — so
+the skill tells the agent to write `scenarios.md` directly instead of invoking a
+command that does not exist. The skill states the parser's rules (the ID pattern,
+one test per criterion, the `Risk: high` triggers, the unanswered-question rule),
+the approval boundary (the agent writes, the developer approves, the state files
+are not the agent's to touch), the staleness rule (an edit to `spec.md` makes the
+approval stale and closes the scenarios gate too), the `.claude/fe/` namespace, and
+the task and project routes. It links to the craft router instead of repeating
+the route table or the worked examples.
+
+**5.5 verified (2026-12-05):** `skills/state-management/SKILL.md` ships. Its
+frontmatter names the load condition — adding state, a store, a cache, or a form.
+It covers the six kinds of state (local component, shared/client, server/cache,
+URL, form, persistence) and names the **single owner** of each value; it requires
+one source of truth and separates derived from stored state; it names the async
+states (`idle`, `loading`, `success`, `empty`, `error`, `retry`, `cancelled`,
+`reset`) and the edges between them, with `empty` distinct from `error`; it covers
+mutations — in-flight guard, optimistic update with rollback, invalidation as a
+written rule, and the stale-response race — and persistence and SSR: browser-only
+storage guarded, hydration-safe first render, versioned and validated persisted
+state with a fallback that does not overwrite fresher server data, serialisable
+values across the server/client boundary, and no request-scoped state leaking
+between server requests. It says when a store is **not** the answer, and that a
+state-management migration is a `project` route. Forms are covered end to end:
+field ownership, the validation moment, submission state, server errors placed on
+the field or the form, reset and cancellation. Framework guidance is concise and
+links the five stack addenda and `lenses/state.md`. It does **not** copy the route
+table — it links to `craft` — and it claims nothing that does not exist: the
+state-management standards file (5.11) and the `frontend-testing` skill (5.8) are
+named as not yet present, and the testing section covers the observable state
+transitions only. `skills/README.md` marks the skill shipped, and
+`skills/component-design/SKILL.md` links it instead of calling it future work.
+`git diff --check`, `go test ./... -count=1` and `make check` are clean.
 
 ---
 

@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "id": "react",
+  "label": "React",
+  "emoji": "R",
+  "language": "typescript",
+  "priority": 70,
+  "detect": {
+    "any_file": [],
+    "any_dependency": ["react"]
+  },
+  "source_extensions": [".ts", ".tsx", ".js", ".jsx"],
+  "exclude_paths": ["node_modules/", "dist/", "coverage/", "build/"],
+  "tests": {
+    "globs": ["**/*.test.{ts,tsx,js,jsx}", "**/*.spec.{ts,tsx,js,jsx}"],
+    "extensions": [".ts", ".tsx", ".js", ".jsx"],
+    "e2e_globs": ["e2e/**/*", "tests/e2e/**/*", "playwright/**/*"],
+    "id_rule": "Put the criterion ID first: it('CUI-1: given ..., when ..., then ...', ...)."
+  },
+  "checks": {
+    "tests": [
+      {"when_script": "test", "run": "{pm} test"},
+      {"when_dependency": "vitest", "run": "{pm} exec vitest run"},
+      {"when_dependency": "jest", "run": "{pm} exec jest --runInBand"}
+    ],
+    "types": [
+      {"when_script": "typecheck", "run": "{pm} run typecheck"},
+      {"when_file": "tsconfig.json", "run": "{pm} exec tsc --noEmit"}
+    ],
+    "lint": [{"when_dependency": "eslint", "run": "{pm} exec eslint ."}],
+    "format": [
+      {"when_script": "format:check", "run": "{pm} run format:check"},
+      {"when_dependency": "prettier", "run": "{pm} exec prettier --check ."}
+    ],
+    "build": [{"when_dependency": "vite", "run": "{pm} exec vite build"}],
+    "e2e": [{"when_dependency": "@playwright/test", "run": "{pm} exec playwright test"}]
+  },
+  "paths": {
+    "components": ["src/components/**/*.{tsx,jsx}", "components/**/*.{tsx,jsx}"],
+    "routes": ["src/pages/**/*", "src/routes/**/*"],
+    "hooks": ["**/use[A-Z]*.{ts,tsx}", "src/hooks/**/*"],
+    "state": ["src/store/**/*", "src/stores/**/*", "**/*.store.{ts,tsx}"],
+    "styles": ["**/*.css", "**/*.scss", "tailwind.config.*"],
+    "api": ["src/api/**/*", "src/services/**/*"],
+    "auth": ["src/auth/**/*", "src/middleware/**/*"],
+    "payments": ["**/checkout/**/*", "**/payment/**/*", "**/billing/**/*"]
+  },
+  "skills": ["component-design", "state-management", "styling-discipline", "framework-data"],
+  "standards": ["component_design_standards", "frontend_performance_standards", "accessibility_standards"],
+  "lenses": "lenses.md"
+}

@@ -19,6 +19,7 @@ What each directory holds, and the phase that fills it. The task list is
 | `hooks/hooks.json` | The wiring. Every hook points at `bin/frontend-craft hook <name>`. | 0 |
 | `hooks/mod/` | The board, in TypeScript, because Claude Code's mod API is TypeScript. It renders; it enforces nothing. | 6 |
 | `stacks/` | One pack per stack: `stack.json` and `lenses.md`. Five ship: nuxt, next, vue, react, angular. | 3 |
+| `lenses/` | The eight generic lenses: spec, style, component, accessibility, state, performance, security, logic. | 4 |
 | `skills/` | The skills the workflow loads. `craft` is the router. | 5 |
 | `standards/` | The vendored standards, layered under the project's own `aidocs/`. | 5 |
 | `commands/` | The slash commands. | 5 |
@@ -30,10 +31,14 @@ What each directory holds, and the phase that fills it. The task list is
 
 ## Two directories that look empty on purpose
 
-`agents/` and `commands/` hold only a `.gitkeep` until their phase. They cannot
-carry a `README.md`: Claude Code loads every `.md` in those directories as an
+`commands/` holds only a `.gitkeep` until Phase 5. It cannot carry a
+`README.md`: Claude Code loads every `.md` in `agents/` and `commands/` as an
 agent or a command definition, so a placeholder note would register a bogus
 agent named `README`. `claude plugin validate` warns about exactly that.
+
+`agents/` held the same `.gitkeep` until Phase 4, and now holds the three
+agent definitions: `reviewer.md`, `deep-reviewer.md` and `coder.md`. They
+carry the same rule: every `.md` in that directory is an agent.
 
 ## The namespaces the plugin owns
 

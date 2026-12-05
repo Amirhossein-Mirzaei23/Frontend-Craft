@@ -31,6 +31,8 @@ var hookImplementations = map[hookproto.Name]hookFunc{
 	hookproto.ProtectApproval:   hookProtectApproval,
 	hookproto.ProtectHumanOwned: hookProtectHumanOwned,
 	hookproto.GateBashAfter:     hookGateBashAfter,
+	hookproto.AgentGate:         hookAgentGate,
+	hookproto.VerifyGates:       hookVerifyGates,
 }
 
 func init() {

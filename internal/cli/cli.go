@@ -34,8 +34,16 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return runDoctor(args[1:], stdout, stderr)
 	case "spec":
 		return runSpec(args[1:], stdout, stderr)
+	case "stack":
+		return runStack(args[1:], stdout, stderr)
 	case "approve":
 		return runApprove(args[1:], stdout, stderr)
+	case "lens":
+		return runLens(args[1:], stdout, stderr)
+	case "review":
+		return runReview(args[1:], stdout, stderr)
+	case "check":
+		return runCheck(args[1:], stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, version.String())
 		return 0
@@ -108,6 +116,10 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "Implemented:")
 	fmt.Fprintln(w, "  doctor [--json] [--root DIR]   Report the plugin's own wiring")
 	fmt.Fprintln(w, "  spec new|status|trace           The spec, its state, and the trace")
+	fmt.Fprintln(w, "  stack detect|checks|skills|paths|lens  Detect stacks and resolve pack data")
+	fmt.Fprintln(w, "  lens floor|list|show <name>      The lens floor of the diff, and the eight lenses")
+	fmt.Fprintln(w, "  review record|status|adjudicate Record a review round, and rule on a finding")
+	fmt.Fprintln(w, "  check --label L -- <command>     Run a command and record its exit code")
 	fmt.Fprintln(w, "  approve [--scenarios]           The developer's approval of the spec")
 	fmt.Fprintln(w, "  hook <name>|list                The hook entry point")
 	fmt.Fprintln(w, "  version                         The build identity")
@@ -115,8 +127,6 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "Planned, not yet implemented (PLAN.md §13):")
 	fmt.Fprintln(w, "  spec lenses|close")
 	fmt.Fprintln(w, "  scenarios status|draft|add|set|remove")
-	fmt.Fprintln(w, "  check -- <command>")
-	fmt.Fprintln(w, "  stack detect|checks|skills|paths|lens")
 	fmt.Fprintln(w, "  ui-state, sync, statusline")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Kill switch: CRAFT_FRONTEND_HOOKS=off disables the hooks. The human sets it.")
@@ -128,31 +138,60 @@ func usage(w io.Writer) {
 // the repository the developer is standing in, then the directory the binary
 // was installed into. The walk-up exists so `go run ./cmd/frontend-craft
 // doctor` from a clone reports on that clone.
+//
+// A candidate is only taken when it holds the plugin's own content, so a
+// directory that merely has a `stacks` folder somewhere above it is not
+// mistaken for the plugin.
 func pluginRoot(flagRoot string) string {
-	if flagRoot != "" {
-		return absPath(flagRoot)
-	}
-	if env := os.Getenv("CLAUDE_PLUGIN_ROOT"); env != "" {
-		return absPath(env)
-	}
-	if cwd, err := os.Getwd(); err == nil {
-		if root := findPluginRoot(cwd); root != "" {
-			return root
+	var candidates []string
+
+	add := func(dir string) {
+		if dir == "" {
+			return
 		}
+		candidates = append(candidates, absPath(dir))
 	}
+
+	add(flagRoot)
+	add(os.Getenv("CLAUDE_PLUGIN_ROOT"))
+
+	if cwd, err := os.Getwd(); err == nil {
+		add(findPluginRoot(cwd))
+	}
+
 	if exe, err := os.Executable(); err == nil {
 		dir := filepath.Dir(exe)
-		if filepath.Base(dir) == "bin" {
-			return filepath.Dir(dir)
-		}
-		if root := findPluginRoot(dir); root != "" {
-			return root
+		add(dir)
+		add(filepath.Dir(dir))
+		add(findPluginRoot(dir))
+	}
+
+	if cwd, err := os.Getwd(); err == nil {
+		add(cwd)
+	}
+
+	for _, candidate := range candidates {
+		if isPluginRoot(candidate) {
+			return candidate
 		}
 	}
-	if cwd, err := os.Getwd(); err == nil {
-		return cwd
+
+	if len(candidates) > 0 {
+		return candidates[0]
 	}
 	return "."
+}
+
+// isPluginRoot reports whether a directory holds the plugin's content.
+//
+// The manifest is the marker. A directory with the packs and no manifest is
+// a working copy of the plugin, and it counts too.
+func isPluginRoot(dir string) bool {
+	if _, err := os.Stat(filepath.Join(dir, ".claude-plugin", "plugin.json")); err == nil {
+		return true
+	}
+	info, err := os.Stat(filepath.Join(dir, "stacks"))
+	return err == nil && info.IsDir()
 }
 
 // findPluginRoot walks up from start looking for a plugin manifest.

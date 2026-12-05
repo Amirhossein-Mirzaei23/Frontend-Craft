@@ -1,0 +1,50 @@
+{
+  "schema_version": 2,
+  "id": "angular",
+  "label": "Angular",
+  "emoji": "A",
+  "language": "typescript",
+  "priority": 80,
+  "detect": {
+    "any_file": ["angular.json"],
+    "any_dependency": ["@angular/core"]
+  },
+  "source_extensions": [".ts", ".html", ".scss", ".css"],
+  "exclude_paths": ["node_modules/", "dist/", "coverage/", ".angular/"],
+  "tests": {
+    "globs": ["src/**/*.spec.ts", "projects/**/*.spec.ts"],
+    "extensions": [".ts", ".html"],
+    "e2e_globs": ["e2e/**/*", "cypress/**/*"],
+    "id_rule": "Put the criterion ID first: it('CUI-1: given ..., when ..., then ...', ...)."
+  },
+  "checks": {
+    "tests": [{"when_file": "angular.json", "run": "ng test --no-watch --no-progress"}],
+    "types": [
+      {"when_script": "typecheck", "run": "{pm} run typecheck"},
+      {"when_file": "tsconfig.app.json", "run": "{pm} exec tsc -p tsconfig.app.json --noEmit"}
+    ],
+    "lint": [
+      {"when_script": "lint", "run": "{pm} run lint"},
+      {"when_file": "angular.json", "run": "ng lint"}
+    ],
+    "format": [
+      {"when_script": "format:check", "run": "{pm} run format:check"},
+      {"when_dependency": "prettier", "run": "{pm} exec prettier --check ."}
+    ],
+    "build": [{"when_file": "angular.json", "run": "ng build"}],
+    "e2e": [{"when_dependency": "@playwright/test", "run": "{pm} exec playwright test"}]
+  },
+  "paths": {
+    "components": ["src/app/**/*.component.ts", "src/app/**/*.component.html", "projects/**/*"],
+    "routes": ["src/app/**/*routes*.ts", "src/app/**/app.routes.ts", "src/app/**/app-routing.module.ts"],
+    "hooks": ["src/app/**/*guard.ts", "src/app/**/*interceptor.ts"],
+    "state": ["src/app/**/*store.ts", "src/app/**/*state.ts", "src/app/**/signals/**/*"],
+    "styles": ["src/**/*.scss", "src/**/*.css", "src/**/*.html"],
+    "api": ["src/app/**/*service.ts", "src/app/**/api/**/*"],
+    "auth": ["src/app/**/*guard.ts", "src/app/**/auth/**/*"],
+    "payments": ["**/checkout/**/*", "**/payment/**/*", "**/billing/**/*"]
+  },
+  "skills": ["component-design", "state-management", "styling-discipline", "framework-data"],
+  "standards": ["component_design_standards", "frontend_performance_standards", "accessibility_standards"],
+  "lenses": "lenses.md"
+}

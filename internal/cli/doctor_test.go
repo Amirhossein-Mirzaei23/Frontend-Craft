@@ -51,7 +51,8 @@ func fixture(t *testing.T, binaryVersion string) string {
       {
         "matcher": "Write|Edit",
         "hooks": [
-          {"type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/frontend-craft hook gate-spec", "timeout": 10}
+          {"type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/frontend-craft hook gate-spec", "timeout": 10},
+          {"type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/frontend-craft hook component-gate", "timeout": 10}
         ]
       },
       {
@@ -172,8 +173,8 @@ func TestDoctorFailsOnAMissingBinary(t *testing.T) {
 func TestDoctorReportsWiredButUnimplementedHooksAsSkip(t *testing.T) {
 	report := doctorOn(t, fixture(t, "0.1.0"))
 
-	// The Phase 2 hooks are implemented by this binary.
-	implemented, ok := find(report, "PreToolUse → gate-spec")
+	// The Phase 4 hooks are implemented by this binary.
+	implemented, ok := find(report, "PreToolUse → agent-gate")
 	if !ok {
 		t.Fatal("the doctor did not report the wired hook")
 	}
@@ -182,7 +183,7 @@ func TestDoctorReportsWiredButUnimplementedHooksAsSkip(t *testing.T) {
 	}
 
 	// The hooks of the later phases are wired but not implemented yet.
-	pending, ok := find(report, "PreToolUse → agent-gate")
+	pending, ok := find(report, "PreToolUse → component-gate")
 	if !ok {
 		t.Fatal("the doctor did not report the pending hook")
 	}

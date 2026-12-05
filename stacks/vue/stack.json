@@ -1,0 +1,50 @@
+{
+  "schema_version": 2,
+  "id": "vue",
+  "label": "Vue",
+  "emoji": "V",
+  "language": "typescript",
+  "priority": 75,
+  "detect": {
+    "any_file": ["vite.config.js", "vite.config.mjs", "vite.config.ts"],
+    "any_dependency": ["vue"]
+  },
+  "source_extensions": [".ts", ".tsx", ".js", ".jsx", ".vue"],
+  "exclude_paths": ["node_modules/", "dist/", "coverage/", ".vite/"],
+  "tests": {
+    "globs": ["**/*.test.{ts,js}", "**/*.spec.{ts,js}"],
+    "extensions": [".ts", ".js", ".vue"],
+    "e2e_globs": ["e2e/**/*", "tests/e2e/**/*", "playwright/**/*"],
+    "id_rule": "Put the criterion ID first: it('CUI-1: given ..., when ..., then ...', ...)."
+  },
+  "checks": {
+    "tests": [
+      {"when_script": "test", "run": "{pm} test"},
+      {"when_dependency": "vitest", "run": "{pm} exec vitest run"}
+    ],
+    "types": [
+      {"when_script": "typecheck", "run": "{pm} run typecheck"},
+      {"when_dependency": "vue-tsc", "run": "{pm} exec vue-tsc --noEmit"}
+    ],
+    "lint": [{"when_dependency": "eslint", "run": "{pm} exec eslint ."}],
+    "format": [
+      {"when_script": "format:check", "run": "{pm} run format:check"},
+      {"when_dependency": "prettier", "run": "{pm} exec prettier --check ."}
+    ],
+    "build": [{"when_dependency": "vite", "run": "{pm} exec vite build"}],
+    "e2e": [{"when_dependency": "@playwright/test", "run": "{pm} exec playwright test"}]
+  },
+  "paths": {
+    "components": ["src/components/**/*.vue", "components/**/*.vue"],
+    "routes": ["src/views/**/*", "src/router/**/*", "src/pages/**/*"],
+    "hooks": ["src/composables/**/*", "src/hooks/**/*"],
+    "state": ["src/stores/**/*", "src/store/**/*", "**/*.store.{ts,js}"],
+    "styles": ["**/*.css", "**/*.scss", "src/assets/**/*"],
+    "api": ["src/api/**/*", "src/services/**/*"],
+    "auth": ["src/auth/**/*", "src/router/**/*"],
+    "payments": ["**/checkout/**/*", "**/payment/**/*", "**/billing/**/*"]
+  },
+  "skills": ["component-design", "state-management", "styling-discipline", "framework-data"],
+  "standards": ["component_design_standards", "frontend_performance_standards", "accessibility_standards"],
+  "lenses": "lenses.md"
+}

@@ -89,13 +89,11 @@ func protectApprovalCommand(command string, stdout, stderr io.Writer) int {
 		if cmd.Name != "frontend-craft" {
 			continue
 		}
-		for _, arg := range cmd.Args {
-			if arg == "approve" {
-				return hookproto.WriteDecision(stdout, stderr, hookproto.EventPreToolUse, hookproto.Deny,
-					"The approval is the developer's, not the agent's.\n"+
-						"Run `frontend-craft approve` yourself, or ask the developer to.\n"+
-						"Nothing was run.")
+		for _, human := range humanOnlyCommands {
+			if !hasArgumentSequence(cmd.Args, human.sequence) {
+				continue
 			}
+			return hookproto.WriteDecision(stdout, stderr, hookproto.EventPreToolUse, hookproto.Deny, human.message)
 		}
 	}
 
@@ -127,6 +125,50 @@ func protectApprovalCommand(command string, stdout, stderr io.Writer) int {
 	}
 
 	return 0
+}
+
+// humanOnlyCommands are the commands only a human may run.
+//
+// The approval and the ruling on a finding are the developer's: an agent
+// that approves its own spec, or closes its own finding, makes the gate
+// theatre.
+var humanOnlyCommands = []struct {
+	sequence []string
+	message  string
+}{
+	{
+		sequence: []string{"approve"},
+		message: "The approval is the developer's, not the agent's.\n" +
+			"Run `frontend-craft approve` yourself, or ask the developer to.\n" +
+			"Nothing was run.",
+	},
+	{
+		sequence: []string{"review", "adjudicate"},
+		message: "The ruling on a finding is the developer's, not the agent's.\n" +
+			"Run `frontend-craft review adjudicate` yourself, or ask the developer to.\n" +
+			"Nothing was run.",
+	},
+}
+
+// hasArgumentSequence reports whether the arguments contain the sequence, in
+// order and without anything in between.
+func hasArgumentSequence(args, sequence []string) bool {
+	if len(sequence) == 0 || len(args) < len(sequence) {
+		return false
+	}
+	for index := 0; index+len(sequence) <= len(args); index++ {
+		matched := true
+		for offset, wanted := range sequence {
+			if args[index+offset] != wanted {
+				matched = false
+				break
+			}
+		}
+		if matched {
+			return true
+		}
+	}
+	return false
 }
 
 // turnsHooksOff reports whether a command turns the hooks off.

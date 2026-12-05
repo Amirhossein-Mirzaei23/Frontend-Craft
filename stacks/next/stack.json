@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "id": "next",
+  "label": "Next.js",
+  "emoji": "▲",
+  "language": "typescript",
+  "priority": 85,
+  "detect": {
+    "any_file": ["next.config.js", "next.config.mjs", "next.config.ts"],
+    "any_dependency": ["next"]
+  },
+  "source_extensions": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts"],
+  "exclude_paths": [".next/", "out/", "node_modules/", "storybook-static/"],
+  "tests": {
+    "globs": ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "e2e/**/*.spec.ts"],
+    "extensions": [".ts", ".tsx", ".js", ".jsx"],
+    "e2e_globs": ["e2e/**/*", "tests/e2e/**/*", "playwright/**/*"],
+    "id_rule": "Put the criterion ID first: it('CUI-1: given ..., when ..., then ...', ...)."
+  },
+  "checks": {
+    "tests": [
+      {"when_script": "test", "run": "{pm} test"},
+      {"when_dependency": "vitest", "run": "{pm} exec vitest run"}
+    ],
+    "types": [
+      {"when_script": "typecheck", "run": "{pm} run typecheck"},
+      {"when_file": "tsconfig.json", "run": "{pm} exec tsc --noEmit"}
+    ],
+    "lint": [
+      {"when_dependency": "eslint", "run": "{pm} exec eslint ."}
+    ],
+    "format": [
+      {"when_script": "format:check", "run": "{pm} run format:check"},
+      {"when_dependency": "prettier", "run": "{pm} exec prettier --check ."}
+    ],
+    "build": [{"when_dependency": "next", "run": "{pm} exec next build"}],
+    "e2e": [{"when_dependency": "@playwright/test", "run": "{pm} exec playwright test"}]
+  },
+  "paths": {
+    "components": ["app/**/*.{tsx,jsx}", "components/**/*.{tsx,jsx}", "src/components/**/*"],
+    "routes": ["app/**/page.{tsx,jsx}", "app/**/route.{ts,js}", "app/**/layout.{tsx,jsx}"],
+    "hooks": ["**/use[A-Z]*.{ts,tsx}", "**/hooks/**/*"],
+    "state": ["**/store/**/*", "**/stores/**/*", "**/*.store.{ts,tsx}"],
+    "styles": ["**/*.css", "**/*.scss", "**/*.module.css", "tailwind.config.*"],
+    "api": ["app/api/**/*", "**/api/**/*", "**/server/**/*"],
+    "auth": ["**/auth/**/*", "**/middleware.{ts,js}", "**/proxy.{ts,js}"],
+    "payments": ["**/checkout/**/*", "**/payment/**/*", "**/billing/**/*"]
+  },
+  "skills": ["component-design", "state-management", "styling-discipline", "framework-data"],
+  "standards": ["component_design_standards", "frontend_performance_standards", "accessibility_standards"],
+  "lenses": "lenses.md"
+}
