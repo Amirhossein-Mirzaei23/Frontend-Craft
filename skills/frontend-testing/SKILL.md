@@ -335,12 +335,12 @@ These decisions are settled for v1 and are not reopened by this skill:
   says the same. Do not choose it here, and do not cite it as decided.
 - [`testing standards`](../../standards/testing_standards.ai.md) provides the
   plugin defaults for test layers, criterion traceability, and isolation.
-- **The Phase 6 hooks and CLI work are not implemented.** The
-  `component-gate` and `a11y-static` hooks, the tiered `frontend-craft check`,
-  and the `required_checks` / `deep_checks` configuration are Phase 6 tasks
-  (6.4, 6.5, 6.7, 6.10). Until they ship, every check runs through
-  `frontend-craft check --label <name> -- <command>` and is recorded the same
-  way.
+- **The Phase 6 frontend hooks are implemented.** `component-gate` and
+  `a11y-static` enforce new-component rules with whole-file, fail-open behavior.
+  The tiered `frontend-craft check` command and `required_checks` /
+  `deep_checks` configuration are implemented. Checks continue to use
+  `frontend-craft check --label <name> -- <command>`; required, conditional, and
+  deep evidence are recorded with expiry based on repository changes.
 
 ### Deep checks and Gate A
 

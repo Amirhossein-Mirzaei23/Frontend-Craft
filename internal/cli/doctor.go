@@ -112,6 +112,7 @@ func runDoctor(args []string, stdout, stderr io.Writer) int {
 	report.Checks = append(report.Checks, checkBinaries(root)...)
 	report.Checks = append(report.Checks, checkHooks(root)...)
 	report.Checks = append(report.Checks, checkModule(root)...)
+	report.Checks = append(report.Checks, checkGeneratedMirrors(root)...)
 
 	for _, c := range report.Checks {
 		switch c.Status {

@@ -147,10 +147,10 @@ reviewer checks by hand until the Phase 6 hooks arrive.
   height, a pointer position, a CSS custom property being set — and even then it
   should set a custom property rather than a layout property directly.
 
-**The Phase 6 `component-gate` hook does not exist yet.** The plan schedules it as
-task 6.4, together with the `a11y-static` hook. Until it ships, these rules are
-enforced by the reviewer and by the agent's own discipline — do not report that a
-hook checked the file, and do not wait for one to allow the work.
+**The Phase 6 frontend hooks are implemented.** `component-gate` enforces the raw
+hex and inline-layout rules for newly created owned components; `a11y-static`
+checks accessible names. Both evaluate complete reconstructable files, skip edits
+to existing files, and fail open when ownership or content cannot be evaluated.
 
 ## Responsive behaviour
 

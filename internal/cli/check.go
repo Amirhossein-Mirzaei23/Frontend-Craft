@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/amirtlbyn/frontend-craft/internal/gate"
 	"github.com/amirtlbyn/frontend-craft/internal/stack"
 	"github.com/amirtlbyn/frontend-craft/internal/state"
 )
@@ -51,7 +52,8 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "frontend-craft check: %v\n", err)
 		return 1
 	}
-	if err := store.RecordCheck(command, exitCode, label); err != nil {
+	tier := gate.TierForGroup(label)
+	if err := store.RecordCheckTier(command, exitCode, label, tier); err != nil {
 		fmt.Fprintf(stderr, "frontend-craft check: %v\n", err)
 		return 1
 	}
@@ -62,7 +64,7 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stdout)
 		}
 	}
-	fmt.Fprintf(stdout, "check recorded: %s (label %s, exit %d)\n", command, label, exitCode)
+	fmt.Fprintf(stdout, "check recorded: %s (label %s, tier %s, exit %d)\n", command, label, tier, exitCode)
 
 	return exitCode
 }

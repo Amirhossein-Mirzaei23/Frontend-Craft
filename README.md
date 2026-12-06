@@ -7,14 +7,15 @@ It gives frontend work (Nuxt, Next.js, Vue, React, Angular) the same discipline
 before code exists, criterion-to-test traceability, two gates, and review lenses
 that route by what the diff actually touches.
 
-> **Status: Phase 5 (content — skills, standards, commands).** The plugin is wired, the
-> binary ships, the spec gate enforces itself, the five stack packs are available, and
-> the review routing decides which lenses a diff earns. The first thirteen skills now
-> ship: `craft` (the router), `spec`, `component-design`, `state-management`,
-> `styling-discipline`, `framework-data`, `frontend-testing`, `review-protocol`,
-> `minimal-code`, `validation-discipline`, `test-discipline`, `debugging`, and
-> `git-hygiene`. The five plugin standards now ship; the remaining Phase 5 content —
-> project standards layering and slash commands — follows. See [`TASKS.md`](./TASKS.md) for the plan and [`PLAN.md`](./PLAN.md) for the design.
+> **Status: Phase 7 harness and integration work.** The plugin is wired, the binary ships, the
+> spec gate enforces itself, the five stack packs are available, and the review routing
+> decides which lenses a diff earns. The board renderer reads `frontend-craft ui-state`
+> but does not enforce gates. The first thirteen skills now ship: `craft` (the router),
+> `spec`, `component-design`, `state-management`, `styling-discipline`, `framework-data`,
+> `frontend-testing`, `review-protocol`, `minimal-code`, `validation-discipline`,
+> `test-discipline`, `debugging`, and `git-hygiene`. The five plugin standards now ship,
+> including project layering through `frontend-craft std`; the Phase 5 slash commands
+> now ship. See [`TASKS.md`](./TASKS.md) for the plan and [`PLAN.md`](./PLAN.md) for the design.
 
 ## Install
 
@@ -40,8 +41,12 @@ repository until a spec starts.
 
 Phase 0 shipped the plugin and the binary. Phase 1 shipped the spec core. Phase 2 shipped
 the gates. Phase 3 adds repository-aware stack detection and five validated packs.
-Phase 4 adds the review routing and the second gate. Phase 5 has shipped the skills
-and plugin standards; project standards layering and the slash commands remain.
+Phase 4 adds the review routing and the second gate. Phase 5 has shipped the skills,
+plugin standards, standards layering, and slash commands. Phase 6.1 adds the read-only
+`frontend-craft ui-state` JSON model, 6.2/6.3 add the documented TSX board renderer,
+and 6.4-6.6 add the implemented `component-gate` and `a11y-static` hooks with
+whole-file, fail-open rule contracts. Phase 6.7-6.10 add explicit check tiers,
+conditional builds, expiry, and developer-owned check overrides.
 
 The skills that ship today:
 
@@ -67,7 +72,29 @@ frontend-craft stack checks
 frontend-craft stack skills
 frontend-craft stack paths
 frontend-craft stack lens
+frontend-craft std
+frontend-craft std component_design_standards
+frontend-craft ui-state [--cwd DIR] [--root DIR]
+frontend-craft sync [--root DIR]
 ```
+
+`frontend-craft sync` generates `.agents/skills/`, `.codex/agents/`, and `AGENTS.md` from
+this repository's `skills/` and `agents/` sources. `frontend-craft doctor` fails when
+those generated files are missing or stale. Codex and Hermes do not run the Claude
+hooks, so their mirrored workflow is prose-only and skipped gates do not block there.
+
+The behaviour eval definitions can be checked without model credentials:
+
+```bash
+make validate-evals
+```
+A real comparison requires an explicit `FRONTEND_CRAFT_EVAL_RUNNER`; without one the
+harness emits an auditable unavailable report rather than synthetic scores.
+
+
+The Phase 5 slash commands are `craft`, `spec`, `gate-a`, `review`, and `standards`.
+They load the existing skills and agents, orchestrate the implemented CLI surface,
+and keep developer-only approval and adjudication actions with the developer.
 
 Detection inspects the repository root and two directory levels below it. A directory can
 match more than one pack; the primary pack uses priority `nuxt` 90, `next` 85, `angular`
@@ -94,6 +121,8 @@ on the Write and Edit tools and on the shell:
 - `agent-gate` records every agent the plugin lets run, so a review round
   cannot be faked, and refuses a cheap model for a coder when the spec
   carries `Risk: high`.
+- `component-gate` and `a11y-static` enforce new component and accessibility rules
+  while allowing existing-file edits and failing open when evidence is unavailable.
 - `verify-gates` refuses to end a session whose Gate A or Gate B evidence is
   missing: no recorded checks, no criterion trace, no review round, lenses
   that do not cover the floor, or a confirmed finding waiting for a ruling.
@@ -151,7 +180,9 @@ frontend-craft check --label tests -- npm test
 ```
 
 records the exit code of a command. A check that is not recorded is a check
-that did not happen, however green it was in the output.
+that did not happen, however green it was in the output. Checks are classified as
+`required`, `conditional`, or `deep`; route/API diffs require `build`, while deep
+checks stay outside Gate A unless `.claude/fe/config.json` promotes them.
 
 ## Build
 

@@ -167,10 +167,9 @@ func TestDoctorFailsOnAMissingBinary(t *testing.T) {
 	}
 }
 
-// TestDoctorReportsWiredButUnimplementedHooksAsSkip keeps the doctor honest:
-// a hook that is wired but not implemented yet is not a failure, and it is not
-// a pass either.
-func TestDoctorReportsWiredButUnimplementedHooksAsSkip(t *testing.T) {
+// TestDoctorReportsImplementedAndPendingHooks keeps the doctor honest:
+// implemented hooks pass, while a later-phase hook remains an explicit skip.
+func TestDoctorReportsImplementedFrontendHooks(t *testing.T) {
 	report := doctorOn(t, fixture(t, "0.1.0"))
 
 	// The Phase 4 hooks are implemented by this binary.
@@ -182,13 +181,13 @@ func TestDoctorReportsWiredButUnimplementedHooksAsSkip(t *testing.T) {
 		t.Errorf("an implemented hook should PASS, got %s (%s)", implemented.Status, implemented.Detail)
 	}
 
-	// The hooks of the later phases are wired but not implemented yet.
-	pending, ok := find(report, "PreToolUse → component-gate")
+	// The frontend hooks are implemented in Phase 6.4.
+	implemented, ok = find(report, "PreToolUse → component-gate")
 	if !ok {
-		t.Fatal("the doctor did not report the pending hook")
+		t.Fatal("the doctor did not report component-gate")
 	}
-	if pending.Status != StatusSkip {
-		t.Errorf("a wired but unimplemented hook should SKIP, got %s (%s)", pending.Status, pending.Detail)
+	if implemented.Status != StatusPass {
+		t.Errorf("component-gate should PASS, got %s (%s)", implemented.Status, implemented.Detail)
 	}
 }
 

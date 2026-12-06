@@ -28,6 +28,8 @@ type RequiredCheck struct {
 	Resolved bool `json:"resolved"`
 	// Directory is the directory the check runs in.
 	Directory string `json:"directory,omitempty"`
+	// Tier is required, conditional, or deep.
+	Tier string `json:"tier"`
 }
 
 // GateAResult is the verdict of Gate A.
@@ -44,32 +46,80 @@ type GateAResult struct {
 // diff touches routes or server code: a route change is exactly where a
 // build-only failure appears, and a component change is not.
 func RequiredChecks(repoRoot string, repository stack.Repository, floor *lens.Floor) []RequiredCheck {
+	return requiredChecks(repoRoot, repository, floor, ReadConfig(repoRoot))
+}
+
+func requiredChecks(repoRoot string, repository stack.Repository, floor *lens.Floor, config *Config) []RequiredCheck {
 	var required []RequiredCheck
-
 	directories := owningDirectories(repoRoot, repository, floor)
-	if len(directories) == 0 {
-		return nil
-	}
-
 	buildNeeded := touchesServerCode(floor)
-
+	if config != nil && !config.Valid {
+		required = append(required, RequiredCheck{Group: "configuration", Reason: "the project configuration could not be read: " + config.Error, Tier: TierRequired})
+	}
+	groups := map[string]bool{}
 	for _, detection := range directories {
 		resolved := stack.ResolveChecks(repoRoot, detection)
 		for _, check := range resolved {
-			if !isRequiredGroup(check.Group, buildNeeded) {
+			if !isRequiredGroup(check.Group, buildNeeded) && !configured(config, check.Group) {
 				continue
 			}
+			groups[check.Group] = true
 			required = append(required, RequiredCheck{
-				Group:     check.Group,
-				Command:   check.Command,
-				Reason:    check.Reason,
-				Resolved:  check.Resolved,
-				Directory: detection.Relative,
+				Group: check.Group, Command: check.Command, Reason: check.Reason,
+				Resolved: check.Resolved, Directory: detection.Relative, Tier: TierForGroup(check.Group),
 			})
 		}
 	}
-
+	if config != nil {
+		for _, group := range unique(config.RequiredChecks) {
+			if groups[group] {
+				continue
+			}
+			// A configured check may be a deep tool not described by a pack.
+			// It is still recordable by label and therefore a valid Gate A item.
+			required = append(required, RequiredCheck{Group: group, Reason: "required by .claude/fe/config.json", Resolved: true, Tier: TierForGroup(group)})
+		}
+	}
 	return required
+}
+
+func configured(config *Config, group string) bool {
+	if config == nil {
+		return false
+	}
+	for _, wanted := range config.RequiredChecks {
+		if wanted == group {
+			return true
+		}
+	}
+	return false
+}
+
+func unique(values []string) []string {
+	seen := map[string]bool{}
+	out := make([]string, 0, len(values))
+	for _, value := range values {
+		if !seen[value] {
+			seen[value] = true
+			out = append(out, value)
+		}
+	}
+	return out
+}
+
+// DeepChecks returns configured deep evidence without promoting it into Gate A.
+func DeepChecks(repoRoot string) []string {
+	config := ReadConfig(repoRoot)
+	if config == nil || !config.Valid {
+		return nil
+	}
+	var out []string
+	for _, group := range unique(config.DeepChecks) {
+		if IsDeepGroup(group) {
+			out = append(out, group)
+		}
+	}
+	return out
 }
 
 // isRequiredGroup reports whether a check group is required.
@@ -222,14 +272,14 @@ func EvaluateGateA(session state.Session, specName string, trace state.TraceSnap
 // command. The label is what the recorder writes, and the command is what
 // the pack resolves, so either one is enough.
 func findCheck(checks []state.Check, required RequiredCheck) (state.Check, bool) {
-	for _, check := range checks {
-		if check.Label == required.Group {
-			return check, true
+	for index := len(checks) - 1; index >= 0; index-- {
+		if checks[index].Label == required.Group {
+			return checks[index], true
 		}
 	}
-	for _, check := range checks {
-		if check.Command != "" && check.Command == required.Command {
-			return check, true
+	for index := len(checks) - 1; index >= 0; index-- {
+		if checks[index].Command != "" && checks[index].Command == required.Command {
+			return checks[index], true
 		}
 	}
 	return state.Check{}, false
@@ -237,14 +287,14 @@ func findCheck(checks []state.Check, required RequiredCheck) (state.Check, bool)
 
 // findCheckpoint returns the recorded check that ran the checkpoint command.
 func findCheckpoint(checks []state.Check, command string) (state.Check, bool) {
-	for _, check := range checks {
-		if check.Label == "checkpoint" {
-			return check, true
+	for index := len(checks) - 1; index >= 0; index-- {
+		if checks[index].Label == "checkpoint" {
+			return checks[index], true
 		}
 	}
-	for _, check := range checks {
-		if strings.Contains(check.Command, command) {
-			return check, true
+	for index := len(checks) - 1; index >= 0; index-- {
+		if strings.Contains(checks[index].Command, command) {
+			return checks[index], true
 		}
 	}
 	return state.Check{}, false

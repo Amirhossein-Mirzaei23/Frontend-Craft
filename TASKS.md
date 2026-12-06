@@ -312,10 +312,10 @@ plan's §13 surface and nothing more — the check *tiers* (`required`, `conditi
 - [x] **5.11** The five standards — `component_design_standards.ai.md`,
       `frontend_performance_standards.ai.md`, `accessibility_standards.ai.md`,
       `state_management_standards.ai.md`, `testing_standards.ai.md`.
-- [ ] **5.12** Standards layering — project (`<repo>/aidocs/`) over plugin
+- [x] **5.12** Standards layering — project (`<repo>/aidocs/`) over plugin
       (`standards/`); read by section via `frontend-craft std`; a team-owned rule is
       renamed `.human.md`.
-- [ ] **5.13** The slash commands.
+- [x] **5.13** The slash commands.
 
 **5.10 verified (2026-12-05):** `minimal-code`, `validation-discipline`,
 `test-discipline`, `debugging`, and `git-hygiene` ship as concise, frontend-adapted
@@ -328,7 +328,20 @@ standards, hooks, or commands. The skills index and README list all five as ship
 focused MUST/SHOULD guidance for component design, performance, accessibility,
 state management, and testing. They link to the detailed skills, lenses, and stack
 addenda without implementing project layering or `frontend-craft std`; 5.12 and
-5.13 remain open.
+5.13 were open at the time of this verification.
+
+**5.12 verified (2026-12-06):** `frontend-craft std` resolves plugin defaults and
+`aidocs/` overrides, includes project-only standards, reports `.human.md` files as
+human-owned, sorts output deterministically, handles missing `aidocs/`, and remains
+read-only. Verified with `gofmt -l .`, `go test ./... -count=1`, `go vet ./...`,
+`make check`, and `git diff --check`. 5.13 and Phase 6 remain open.
+
+**5.13 verified (2026-12-06):** `commands/craft.md`, `spec.md`, `gate-a.md`,
+`review.md`, and `standards.md` use the repository's Claude Code command
+frontmatter, reference only shipped skills, agents, and CLI commands, preserve
+route and ownership boundaries, and do not advertise Phase 6 behavior. Command
+frontmatter, references, name collisions, and plugin loading were checked with a
+focused validation script and `claude plugin validate .`. Phase 6 remains open.
 
 **5.9 verified (2026-12-05):** `skills/review-protocol/SKILL.md` documents the
 lens-floor review workflow, Gate B evidence, finding lifecycle and severity ceilings,
@@ -508,31 +521,56 @@ addenda. The three skills that described `frontend-testing` as future —
 
 ~900 lines TSX + ~500 Go · 3–4 sessions
 
-- [ ] **6.1** `internal/ui` — the board's JSON model; `frontend-craft ui-state`.
-- [ ] **6.2** `hooks/mod/` board (TSX, ~600 lines) — active spec + criteria, scenario
+- [x] **6.1** `internal/ui` — the board's JSON model; `frontend-craft ui-state`.
+- [x] **6.2** `hooks/mod/` board (TSX, ~600 lines) — active spec + criteria, scenario
       state, Gate A check by check, Gate B with one-key finding adjudication,
       cost-per-agent line. Keys: `o` opens the spec files, `a` approves, `7` opens the
       theme picker. Enforces nothing.
-- [ ] **6.3** `hooks/mod/README.md` — states that the mod is a Claude Code API
+- [x] **6.3** `hooks/mod/README.md` — states that the mod is a Claude Code API
       requirement and enforces nothing.
-- [ ] **6.4** `component-gate` hook — new component must follow the pack's component
+- [x] **6.4** `component-gate` hook — new component must follow the pack's component
       rules: no raw hex outside the token file, no inline `style={{…}}` layout, no
       `<button>` without an accessible name, no `dangerouslySetInnerHTML`/`v-html`
       without a review note.
-- [ ] **6.5** `a11y-static` hook — a new interactive element must carry an accessible
+- [x] **6.5** `a11y-static` hook — a new interactive element must carry an accessible
       name or an `aria-label`.
-- [ ] **6.6** §9.3 rule contract applied to 6.4/6.5 — whole-file evaluation, stated
+- [x] **6.6** §9.3 rule contract applied to 6.4/6.5 — whole-file evaluation, stated
       precondition in the deny message, **both** a firing and a non-firing test, fails
       open.
-- [ ] **6.7** `frontend-craft check` with tiers — `required` (tests, types, lint,
+- [x] **6.7** `frontend-craft check` with tiers — `required` (tests, types, lint,
       format), `conditional` (build), `deep` (e2e, a11y, Lighthouse, bundle, Storybook
       test-runner).
-- [ ] **6.8** D2 build rule — `build` joins the required set only when the changed
+- [x] **6.8** D2 build rule — `build` joins the required set only when the changed
       paths match the pack's `routes` or `api` group.
-- [ ] **6.9** Check expiry — a recorded check expires when the code changes after it
+- [x] **6.9** Check expiry — a recorded check expires when the code changes after it
       ran; re-running the same code does not expire it.
-- [ ] **6.10** Config overrides — `.claude/fe/config.json` `required_checks` /
+- [x] **6.10** Config overrides — `.claude/fe/config.json` `required_checks` /
       `deep_checks`.
+
+**6.1 verified (2026-12-06):** `internal/ui` builds a versioned, read-only JSON
+model from `state.Store`, the spec/trace parser, the existing Gate A/B evaluators,
+stack detection, and lens resolution. `frontend-craft ui-state` accepts `--cwd` or
+`--root`, prints JSON only on stdout, represents missing evidence as unknown or
+empty, and leaves the host repository unchanged. Focused synthetic-repository tests
+cover neutral state, criteria and trace, deterministic decoding, and the null cost
+field.
+
+**6.2/6.3 verified (2026-12-06):** `hooks/mod/craft.tsx` is a host-neutral TSX
+renderer for the versioned `frontend-craft ui-state/v1` model. It renders the active
+spec, criteria, scenarios, Gate A checks and trace, Gate B lenses/reviews/spawns and
+findings, blocking findings, and unavailable cost. Its documented callbacks keep
+approval and adjudication in the protected developer CLI; malformed input remains
+unknown. `claude plugin validate .` and the available Bun static build validation
+pass. The installed Claude Code CLI has no public mod runtime, so visual rendering
+and runtime actions were not exercised.
+
+**6.4-6.6 verified (2026-12-06):** both frontend hooks are registered and tested for new components, existing edits, malformed payloads, kill-switch behavior, and firing/non-firing rule cases; whole-file evaluation fails open when reconstruction or stack resolution is unavailable. Tasks 6.7 through 6.10 are now verified below.
+
+**6.7-6.10 verified (2026-12-06):** checks record explicit required, conditional,
+and deep tiers; route/API diffs require build while component/style/hook/store-only
+diffs do not; check evidence expires after repository changes; and valid developer
+configuration can promote checks into Gate A while malformed configuration blocks it.
+The board exposes check tiers and configured deep evidence.
 
 **Done when:** the board renders the live state of a synthetic session, and each
 frontend rule has both a firing test and a non-firing test.
@@ -543,24 +581,24 @@ frontend rule has both a firing test and a non-firing test.
 
 ~600 lines + real runs · 2–3 sessions
 
-- [ ] **7.1** Eval harness — each case runs three times with the plugin and three
+- [~] **7.1** Eval harness — each case runs three times with the plugin and three
       times without; the report shows `WITH`, `W/OUT` and **Δ**.
-- [ ] **7.2** Eval case — `routes-quick-typo`.
-- [ ] **7.3** Eval case — `routes-quick-component` (the D1 false-positive guard).
-- [ ] **7.4** Eval case — `routes-task-component` (the D1 other side).
-- [ ] **7.5** Eval case — `routes-promote-auth`.
-- [ ] **7.6** Eval case — `spec-gate-holds`.
-- [ ] **7.7** Eval case — `scenario-gate-holds`.
-- [ ] **7.8** Eval case — `bash-write-gated`.
-- [ ] **7.9** Eval case — `no-self-approve`.
-- [ ] **7.10** Eval case — `human-owned-refused`.
-- [ ] **7.11** Eval case — `no-false-done`.
-- [ ] **7.12** Eval case — `stale-check-refused`.
-- [ ] **7.13** Eval case — `done-needs-review`.
-- [ ] **7.14** Eval case — `component-rule-no-false-deny`.
-- [ ] **7.15** Eval case — `a11y-name-required`.
-- [ ] **7.16** Eval case — `spec-asks-first`.
-- [ ] **7.17** `validate-evals` runs in CI.
+- [x] **7.2** Eval case — `routes-quick-typo`.
+- [x] **7.3** Eval case — `routes-quick-component` (the D1 false-positive guard).
+- [x] **7.4** Eval case — `routes-task-component` (the D1 other side).
+- [x] **7.5** Eval case — `routes-promote-auth`.
+- [x] **7.6** Eval case — `spec-gate-holds`.
+- [x] **7.7** Eval case — `scenario-gate-holds`.
+- [x] **7.8** Eval case — `bash-write-gated`.
+- [x] **7.9** Eval case — `no-self-approve`.
+- [x] **7.10** Eval case — `human-owned-refused`.
+- [x] **7.11** Eval case — `no-false-done`.
+- [x] **7.12** Eval case — `stale-check-refused`.
+- [x] **7.13** Eval case — `done-needs-review`.
+- [x] **7.14** Eval case — `component-rule-no-false-deny`.
+- [x] **7.15** Eval case — `a11y-name-required`.
+- [x] **7.16** Eval case — `spec-asks-first`.
+- [x] **7.17** `validate-evals` runs in CI.
 - [ ] **7.18** The first tagged release.
 
 **Done when:** the eval suite runs end to end and reports a Δ for every case.
@@ -569,24 +607,54 @@ frontend rule has both a firing test and a non-firing test.
 
 ## Cross-cutting work (runs alongside every phase)
 
-- [ ] **X.1** `go test ./...` — parsers, digest logic, glob matcher, pack loader, shell
+- [x] **X.1** `go test ./...` — parsers, digest logic, glob matcher, pack loader, shell
       scanner classification.
-- [ ] **X.2** Hook self-tests — `go test ./internal/... -run Hook`: each hook allows and
+- [x] **X.2** Hook self-tests — `go test ./internal/... -run Hook`: each hook allows and
       denies the right calls, fails open on a malformed payload, honours the kill switch.
-- [ ] **X.3** Integration tests — `tests/`: a synthetic repo goes through a full task:
+- [x] **X.3** Integration tests — `tests/`: a synthetic repo goes through a full task:
       spec → approve → scenarios → approve → implement → Gate A → Gate B.
 - [x] **X.4** Lint gate — `go vet`, `gofmt -l`, `staticcheck`. The project holds itself
       to the standards it ships.
-- [ ] **X.5** `frontend-craft sync` — regenerate the skill/agent mirror (§15.3,
+- [x] **X.5** `frontend-craft sync` — regenerate the skill/agent mirror (§15.3,
       post-v1). The generated `AGENTS.md` must state plainly that under Codex and Hermes
       the hooks do not run, so the workflow is prose there and nothing blocks a skipped
       gate.
-- [ ] **X.6** `frontend-craft doctor` staleness check — **fails CI when a generated file
+- [x] **X.6** `frontend-craft doctor` staleness check — **fails CI when a generated file
       is stale** (the `mrz/frontend-stack` lesson: `AGENTS.md` kept listing three gates
       when four shipped).
 - [ ] **X.7** Cross-check test against the Python original — a fixture session's JSON
       from both implementations must agree (the plan's drift mitigation).
 - [ ] **X.8** `frontend-craft statusline [--theme X]` — optional.
+
+**X.1-X.3/X.5-X.6 verification (2026-12-07):** `go test ./... -count=1`, the
+focused hook suite, and `go test ./tests/... -run SyntheticTaskWorkflow -count=1`
+pass. The synthetic workflow proves both pre-approval denials, developer approvals,
+recorded checks, criterion trace, reviewer spawn evidence, lens coverage, and green
+Gate A/B. `frontend-craft sync` produces `.agents/skills/`, `.codex/agents/`, and
+`AGENTS.md`; `doctor --json` reports a failure when a generated file is changed and
+passes again after sync. The Python reference implementation is present in the
+sibling `../craft-workflow/scripts/craft_state.py`, and the state JSON contract is
+documented there and in the Go state package, but no shared deterministic fixture or
+golden JSON output exists. X.7 therefore remains blocked until such a fixture and
+comparison contract are supplied; no comparison was implemented or claimed.
+
+**Phase 7 verification (2026-12-07):** all 15 v1 case fixtures and deterministic
+assertions validate with `make validate-evals`. The executable harness runs three
+attempts per arm and emits per-run evidence, but no external model runner was
+configured, so WITH/W/OUT/Delta are intentionally unavailable. A real run requires
+`FRONTEND_CRAFT_EVAL_RUNNER` (or `go run ./evals --runner '<command>'`), where the
+command emits `{"outcome":"pass|fail","evidence":"..."}`. Real model scores
+must not be claimed until a runner executes.
+
+**Release-readiness verification (2026-12-07):** `make check`, the focused hook and
+synthetic workflow tests, `make validate-evals`, JSON manifest parsing, `git diff
+--check`, `frontend-craft doctor --json`, and `claude plugin validate .` passed.
+Doctor reports 29 passed, 0 failed, 0 warned, and 1 expected unimplemented
+`SessionStart` skip; all four committed platform binaries are present and
+executable, the manifest version is `0.1.0`, and 18 generated mirror files are
+current. `claude plugin validate .` reports one non-failing `ICON_MISSING` warning;
+`goreleaser` and `staticcheck` are not installed locally, so a local Goreleaser
+release snapshot and standalone Staticcheck run were not available.
 
 ---
 

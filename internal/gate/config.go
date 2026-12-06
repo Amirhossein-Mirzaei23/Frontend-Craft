@@ -22,6 +22,14 @@ type Config struct {
 	// shut. Each entry is a command name ("docker") or the beginning of a
 	// command line ("docker build").
 	AllowCommands []string `json:"allow_commands"`
+	// RequiredChecks promotes named checks into Gate A.
+	RequiredChecks []string `json:"required_checks"`
+	// DeepChecks declares deep checks the project records as part of its
+	// evidence set; they remain outside Gate A unless promoted above.
+	DeepChecks []string `json:"deep_checks"`
+	// Valid is false only when a config file exists but cannot be evaluated.
+	Valid bool   `json:"-"`
+	Error string `json:"-"`
 }
 
 // ReadConfig reads the configuration of a repository.
@@ -31,15 +39,31 @@ type Config struct {
 // file opened the gate, which is the opposite of what an unreadable file
 // should do.
 func ReadConfig(root string) *Config {
-	config := &Config{}
-
-	data, err := os.ReadFile(filepath.Join(root, ".claude", "fe", ConfigFile))
+	config := &Config{Valid: true}
+	path := filepath.Join(root, ".claude", "fe", ConfigFile)
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return config
+	}
 	if err != nil {
+		config.Valid = false
+		config.Error = err.Error()
 		return config
 	}
 
 	if err := json.Unmarshal(data, config); err != nil {
-		return &Config{}
+		config.Valid = false
+		config.Error = err.Error()
+		return config
+	}
+	for _, values := range [][]string{config.RequiredChecks, config.DeepChecks} {
+		for _, value := range values {
+			if strings.TrimSpace(value) == "" {
+				config.Valid = false
+				config.Error = "check names must not be empty"
+				return config
+			}
+		}
 	}
 	return config
 }

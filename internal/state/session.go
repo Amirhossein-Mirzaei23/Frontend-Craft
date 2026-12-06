@@ -35,6 +35,8 @@ type Check struct {
 	ExitCode int `json:"exit_code"`
 	// Label names the check, e.g. "trace" or "tests".
 	Label string `json:"label"`
+	// Tier is required, conditional, or deep. Older state may omit it.
+	Tier string `json:"tier,omitempty"`
 	// At is when it ran.
 	At string `json:"at"`
 }
@@ -60,11 +62,17 @@ func (s *Store) WriteSession(session Session) error {
 // It is how Gate A learns that a check ran: the recorded exit code, not the
 // agent's word, is the evidence.
 func (s *Store) RecordCheck(command string, exitCode int, label string) error {
+	return s.RecordCheckTier(command, exitCode, label, "")
+}
+
+// RecordCheckTier records a check while preserving the original recorder API.
+func (s *Store) RecordCheckTier(command string, exitCode int, label, tier string) error {
 	session := s.ReadSession()
 	session.Checks = append(session.Checks, Check{
 		Command:  command,
 		ExitCode: exitCode,
 		Label:    label,
+		Tier:     tier,
 		At:       Now(),
 	})
 	return s.WriteSession(session)

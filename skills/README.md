@@ -54,8 +54,8 @@ boundaries, global versus local rules, and cascade, specificity, and layering
 discipline — plus responsive behaviour, themes and modes (light/dark, RTL, high
 contrast, reduced motion), the interactive states, typography and layout, motion,
 and the discipline for extending a design system rather than inventing a
-one-off. It states the raw-value and inline-style rules plainly and says that
-the Phase 6 styling hooks do not exist yet. Load `craft` first so the work is
+one-off. It states the raw-value and inline-style rules plainly; the shipped
+`component-gate` enforces these rules for newly created owned components. Load `craft` first so the work is
 classified before this guidance is applied.
 
 `framework-data/SKILL.md` loads when the work reads or writes data through the
@@ -85,9 +85,9 @@ behaviour), the isolation rules that keep a suite deterministic, and concise
 guidance for React/Next.js, Vue/Nuxt, Angular, and browser tests. It keeps the
 decided choices intact: Storybook's test-runner is v1's only visual and
 component-testing tool, Q2 is not resolved, the shipped `testing_standards.ai.md`
-provides plugin defaults, and the Phase 6 hooks and tiered check command are not implemented —
-so deep checks are recorded separately from the required Gate A set unless the
-project's configuration promotes them. Load `craft` first so the work is
+provides plugin defaults, and the Phase 6 frontend hooks and tiered check command
+are implemented. Deep checks are recorded separately from the required Gate A set
+unless the project's configuration promotes them. Load `craft` first so the work is
 classified before this guidance is applied.
 
 `review-protocol/SKILL.md` loads when acting as a reviewer or adjudicating review
@@ -111,11 +111,11 @@ The cross-cutting skills load alongside the domain skills:
 
 These skills link to `craft` where route classification matters and defer to the
 frontend-specific testing, review, state, data, and styling skills for detailed
-domain guidance. Project standards layering and `frontend-craft std` remain task
-5.12; the Phase 6 hooks and tiered checks are not implemented.
+domain guidance. Project standards layering and `frontend-craft std` are shipped; the Phase 6
+frontend hooks and tiered checks are implemented.
 
 Phase 5 — `craft`, `spec`, `component-design`, `state-management`,
 `styling-discipline`, `framework-data`, `frontend-testing`, `review-protocol`,
 `minimal-code`, `validation-discipline`, `test-discipline`, `debugging`, and
-`git-hygiene` ship. The five plugin standards now ship; project layering and the
-slash commands follow.
+`git-hygiene` ship. The five plugin standards, project layering, and slash commands
+ship. See `commands/` for the concise command definitions.

@@ -36,14 +36,20 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return runSpec(args[1:], stdout, stderr)
 	case "stack":
 		return runStack(args[1:], stdout, stderr)
+	case "std":
+		return runStd(args[1:], stdout, stderr)
 	case "approve":
 		return runApprove(args[1:], stdout, stderr)
 	case "lens":
 		return runLens(args[1:], stdout, stderr)
 	case "review":
 		return runReview(args[1:], stdout, stderr)
+	case "ui-state":
+		return runUIState(args[1:], stdout, stderr)
 	case "check":
 		return runCheck(args[1:], stdout, stderr)
+	case "sync":
+		return runSync(args[1:], stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, version.String())
 		return 0
@@ -117,9 +123,12 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  doctor [--json] [--root DIR]   Report the plugin's own wiring")
 	fmt.Fprintln(w, "  spec new|status|trace           The spec, its state, and the trace")
 	fmt.Fprintln(w, "  stack detect|checks|skills|paths|lens  Detect stacks and resolve pack data")
+	fmt.Fprintln(w, "  std [section/name] [--cwd DIR] [--plugin-root DIR]  List or print effective standards")
 	fmt.Fprintln(w, "  lens floor|list|show <name>      The lens floor of the diff, and the eight lenses")
 	fmt.Fprintln(w, "  review record|status|adjudicate Record a review round, and rule on a finding")
-	fmt.Fprintln(w, "  check --label L -- <command>     Run a command and record its exit code")
+	fmt.Fprintln(w, "  ui-state [--cwd DIR] [--root DIR] Print the board JSON model")
+	fmt.Fprintln(w, "  check --label L -- <command>     Run and record a required, conditional, or deep check")
+	fmt.Fprintln(w, "  sync [--root DIR]                Regenerate Codex/Hermes mirrors and AGENTS.md")
 	fmt.Fprintln(w, "  approve [--scenarios]           The developer's approval of the spec")
 	fmt.Fprintln(w, "  hook <name>|list                The hook entry point")
 	fmt.Fprintln(w, "  version                         The build identity")
@@ -127,7 +136,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "Planned, not yet implemented (PLAN.md §13):")
 	fmt.Fprintln(w, "  spec lenses|close")
 	fmt.Fprintln(w, "  scenarios status|draft|add|set|remove")
-	fmt.Fprintln(w, "  ui-state, sync, statusline")
+	fmt.Fprintln(w, "  statusline")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Kill switch: CRAFT_FRONTEND_HOOKS=off disables the hooks. The human sets it.")
 }

@@ -21,7 +21,7 @@ LDFLAGS     := -s -w \
 
 PLATFORMS   := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64
 
-.PHONY: all build binaries test vet fmt fmt-check lint check doctor release clean
+.PHONY: all build binaries test vet fmt fmt-check lint check doctor validate-evals release clean
 
 all: check
 
@@ -67,6 +67,9 @@ check: fmt-check vet test build
 ## doctor — report the plugin's own wiring. This is the Phase 0 deliverable.
 doctor: build
 	./dist/$(BINARY)-$(HOSTOS)-$(HOSTARCH) doctor
+
+validate-evals:
+	go run ./evals -validate
 
 release:
 	goreleaser release --clean

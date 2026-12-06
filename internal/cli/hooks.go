@@ -33,6 +33,8 @@ var hookImplementations = map[hookproto.Name]hookFunc{
 	hookproto.GateBashAfter:     hookGateBashAfter,
 	hookproto.AgentGate:         hookAgentGate,
 	hookproto.VerifyGates:       hookVerifyGates,
+	hookproto.ComponentGate:     hookComponentGate,
+	hookproto.A11yStatic:        hookA11yStatic,
 }
 
 func init() {

@@ -80,8 +80,13 @@ type ToolInput struct {
 	Command string `json:"command"`
 	// Content is the new content, for Write.
 	Content string `json:"content"`
-	// NewString is the replacement, for Edit.
+	// NewSource is the complete notebook source, for NotebookEdit.
+	NewSource string `json:"new_source"`
+	// OldString and NewString are the replacement pair, for Edit.
+	OldString string `json:"old_string"`
 	NewString string `json:"new_string"`
+	// Edits is the replacement list, for MultiEdit.
+	Edits []MultiEdit `json:"edits"`
 	// SubagentType is the agent that is being spawned, for Agent and Task.
 	SubagentType string `json:"subagent_type"`
 	// Description is the task's one-line description, for Agent and Task.
@@ -90,6 +95,12 @@ type ToolInput struct {
 	Prompt string `json:"prompt"`
 	// Model is the model the agent should run on, when the caller names one.
 	Model string `json:"model"`
+}
+
+// MultiEdit is one replacement in a MultiEdit tool call.
+type MultiEdit struct {
+	OldString string `json:"old_string"`
+	NewString string `json:"new_string"`
 }
 
 // WriteInput returns the tool input of the payload.

@@ -17,11 +17,11 @@ What each directory holds, and the phase that fills it. The task list is
 | `internal/cli/` | The command surface. Hand-rolled: no third-party dependencies. | 0 (grows each phase) |
 | `internal/version/` | The build identity, set by `-ldflags` at release time. | 0 |
 | `hooks/hooks.json` | The wiring. Every hook points at `bin/frontend-craft hook <name>`. | 0 |
-| `hooks/mod/` | The board, in TypeScript, because Claude Code's mod API is TypeScript. It renders; it enforces nothing. | 6 |
+| `hooks/mod/craft.tsx` | The board renderer, in TypeScript/TSX because Claude Code's mod API requires it. It reads `frontend-craft ui-state`; it enforces nothing. | 6.2 |
 | `stacks/` | One pack per stack: `stack.json` and `lenses.md`. Five ship: nuxt, next, vue, react, angular. | 3 |
 | `lenses/` | The eight generic lenses: spec, style, component, accessibility, state, performance, security, logic. | 4 |
 | `skills/` | The skills the workflow loads. `craft` is the router. | 5 |
-| `standards/` | The vendored standards, layered under the project's own `aidocs/`. | 5 |
+| `standards/` | The vendored standards, layered under the project's own `aidocs/`; `frontend-craft std` reads the effective set. | 5 |
 | `commands/` | The slash commands. | 5 |
 | `agents/` | The reviewer, the deep-reviewer, the coder. | 4 |
 | `bin/` | The four committed platform binaries and the `frontend-craft` shim that execs the right one. | 0 |
@@ -31,7 +31,7 @@ What each directory holds, and the phase that fills it. The task list is
 
 ## Two directories that look empty on purpose
 
-`commands/` holds only a `.gitkeep` until Phase 5. It cannot carry a
+`commands/` holds the Phase 5 slash-command definitions. It cannot carry a
 `README.md`: Claude Code loads every `.md` in `agents/` and `commands/` as an
 agent or a command definition, so a placeholder note would register a bogus
 agent named `README`. `claude plugin validate` warns about exactly that.
