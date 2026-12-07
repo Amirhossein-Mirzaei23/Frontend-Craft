@@ -48,6 +48,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return runUIState(args[1:], stdout, stderr)
 	case "check":
 		return runCheck(args[1:], stdout, stderr)
+	case "runtime":
+		return runRuntimeCheck(args[1:], stdout, stderr)
 	case "sync":
 		return runSync(args[1:], stdout, stderr)
 	case "version":
@@ -128,6 +130,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  review record|status|adjudicate Record a review round, and rule on a finding")
 	fmt.Fprintln(w, "  ui-state [--cwd DIR] [--root DIR] Print the board JSON model")
 	fmt.Fprintln(w, "  check --label L -- <command>     Run and record a required, conditional, or deep check")
+	fmt.Fprintln(w, "  runtime check                     Check one canonical host tool event (JSON stdin/stdout)")
 	fmt.Fprintln(w, "  sync [--root DIR]                Regenerate Codex/Hermes mirrors and AGENTS.md")
 	fmt.Fprintln(w, "  approve [--scenarios]           The developer's approval of the spec")
 	fmt.Fprintln(w, "  hook <name>|list                The hook entry point")

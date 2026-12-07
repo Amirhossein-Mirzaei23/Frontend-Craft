@@ -15,6 +15,9 @@ jobs:
       - run: go test ./... -count=1
       - run: go vet ./...
       - run: test -z "$(gofmt -l .)"
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck && bun test integrations/runtime
       - run: make validate-evals
       - run: go run ./cmd/frontend-craft doctor --json
   model-evals:

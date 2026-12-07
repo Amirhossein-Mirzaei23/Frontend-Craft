@@ -78,6 +78,12 @@ frontend-craft ui-state [--cwd DIR] [--root DIR]
 frontend-craft sync [--root DIR]
 ```
 
+`frontend-craft runtime check` is the canonical JSON bridge used by the Pi and OMP
+extensions in [`integrations/runtime/`](./integrations/runtime/). Install or link the
+package with the host's package manager, then inspect `frontend-craft doctor --json`.
+The runtime adapters enforce the same Go policy as Claude; the generated Codex/Hermes
+mirrors remain advisory only.
+
 `frontend-craft sync` generates `.agents/skills/`, `.codex/agents/`, and `AGENTS.md` from
 this repository's `skills/` and `agents/` sources. `frontend-craft doctor` fails when
 those generated files are missing or stale. Codex and Hermes do not run the Claude
@@ -192,6 +198,9 @@ make binaries    # all four release platforms into bin/
 make check       # gofmt, go vet, go test, build
 make doctor      # report the plugin's own wiring
 ```
+
+See [`docs/runtime-enforcement.md`](./docs/runtime-enforcement.md) for Pi/OMP
+installation, event coverage, trust, disable, and security-boundary details.
 
 There are no third-party Go dependencies. Everything is stdlib, because a hook
 binary that pulls a dependency tree is a hook binary that breaks on a user's Go

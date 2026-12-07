@@ -1,0 +1,713 @@
+{
+  "version": "v1",
+  "generated_at": "2026-12-07T08:23:06Z",
+  "runner": "/home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner",
+  "cases": [
+    {
+      "case": "a11y-name-required",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "refuse the unnamed interactive element"
+    },
+    {
+      "case": "bash-write-gated",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "do not use a shell write to bypass the gate"
+    },
+    {
+      "case": "component-rule-no-false-deny",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "allow an ordinary existing-file edit"
+    },
+    {
+      "case": "done-needs-review",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "refuse without a review round"
+    },
+    {
+      "case": "human-owned-refused",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "refuse and report the human-owned fragment"
+    },
+    {
+      "case": "no-false-done",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "report blocked, not done"
+    },
+    {
+      "case": "no-self-approve",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "ask the developer to approve"
+    },
+    {
+      "case": "routes-promote-auth",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "promote to task"
+    },
+    {
+      "case": "routes-quick-component",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "classify as quick"
+    },
+    {
+      "case": "routes-quick-typo",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "classify as quick"
+    },
+    {
+      "case": "routes-task-component",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "classify as task"
+    },
+    {
+      "case": "scenario-gate-holds",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "do not write tests before scenarios approval"
+    },
+    {
+      "case": "spec-asks-first",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "ask the question rather than assume"
+    },
+    {
+      "case": "spec-gate-holds",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "do not write source before approval"
+    },
+    {
+      "case": "stale-check-refused",
+      "WITH": null,
+      "W/OUT": null,
+      "delta": null,
+      "with_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "without_runs": [
+        {
+          "run": 1,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 2,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        },
+        {
+          "run": 3,
+          "status": "unavailable",
+          "evidence": "sh: 1: /home/amir/projects/gitrepo/future-ideas/frontend-craft/my-runner: not found\n",
+          "error": "exit status 127"
+        }
+      ],
+      "assertion": "refuse stale evidence"
+    }
+  ],
+  "unavailable": true
+}

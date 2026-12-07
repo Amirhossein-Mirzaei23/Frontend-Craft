@@ -68,6 +68,10 @@ type Payload struct {
 	TranscriptPath string          `json:"transcript_path"`
 	StopHookActive bool            `json:"stop_hook_active"`
 	PermissionMode string          `json:"permission_mode"`
+	// ToolResult and ToolError are populated by non-Claude host adapters.
+	// Keeping them optional preserves the Claude hook payload contract.
+	ToolResult json.RawMessage `json:"tool_result,omitempty"`
+	ToolError  string          `json:"tool_error,omitempty"`
 }
 
 // ToolInput is the part of the payload that describes the tool call.

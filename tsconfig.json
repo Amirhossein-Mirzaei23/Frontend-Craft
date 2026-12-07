@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "types": ["bun"],
+    "lib": ["ES2022"]
+  },
+  "include": ["integrations/runtime/**/*.ts", "integrations/runtime/**/*.d.ts"]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "frontend-craft-runtime",
+  "version": "0.1.0",
+  "type": "module",
+  "keywords": ["pi-package", "omp-plugin"],
+  "pi": {"extensions": ["./integrations/runtime/pi.ts"]},
+  "omp": {"extensions": ["./integrations/runtime/omp.ts"]},
+  "files": ["bin", "integrations/runtime", "stacks", "lenses", "standards", ".claude-plugin", "docs/runtime-enforcement.md"],
+  "scripts": {"test": "bun test integrations/runtime", "typecheck": "tsc -p tsconfig.json"},
+  "devDependencies": {"@types/bun": "1.4.2", "typescript": "7.0.2"}
+}

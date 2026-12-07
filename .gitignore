@@ -2,6 +2,7 @@
 # committed on purpose, because a plugin is a cloned directory and the binary
 # must already be on disk (PLAN.md §15.2).
 dist/
+node_modules/
 
 # Go test output
 *.test

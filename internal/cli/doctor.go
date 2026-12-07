@@ -105,6 +105,9 @@ func runDoctor(args []string, stdout, stderr io.Writer) int {
 	_, rest, wantJSON := splitFlag(args, "--json")
 	rootFlag, _, _ := splitFlag(rest, "--root")
 	root := pluginRoot(rootFlag)
+	if harness, _, ok := splitFlag(args, "--harness"); ok {
+		return harnessReport(root, harness, stdout, stderr)
+	}
 	report := Report{Root: root, Version: versionString()}
 
 	report.Checks = append(report.Checks, checkManifest(root)...)

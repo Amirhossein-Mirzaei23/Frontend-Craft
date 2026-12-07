@@ -71,6 +71,10 @@ doctor: build
 validate-evals:
 	go run ./evals -validate
 
+runtime-package: binaries
+	@mkdir -p dist
+	npm pack --ignore-scripts --pack-destination dist
+
 release:
 	goreleaser release --clean
 
