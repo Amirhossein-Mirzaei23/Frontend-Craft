@@ -1,6 +1,6 @@
 # Runtime enforcement
 
-frontend-craft has one policy engine in the Go binary and thin host adapters for Claude Code, OMP, and Pi. The OMP and Pi adapters are translations only; they do not make policy decisions themselves.
+frontend-craft has one policy engine in the Go binary and thin host adapters for Claude Code, OMP, Pi, and Codex. The adapters are translations only; they do not make policy decisions themselves. Codex is currently an explicit blocked lane until its native tool veto and reviewer-spawn evidence are available.
 
 ## Canonical command
 
@@ -25,6 +25,30 @@ A response is versioned and contains `action: allow|block`, with a human-readabl
 - A valid request is decided by the same hook functions used by Claude Code. Closed spec/approval/human-owned gates are intentionally fail-closed.
 - `CRAFT_FRONTEND_HOOKS=off` disables policy in every host. The human controls this switch; model tool input is not allowed to set it.
 - Post-tool checks record Bash-after violations. Session/agent end checks run the existing Gate A/B verification when the host exposes a reliable lifecycle event.
+
+## Release qualification
+
+`make release-candidate` builds the platform binaries once, copies every host-consumed file into `dist/candidate/`, and writes `manifest.json`. Every file has a SHA-256 digest; `artifactIdentity` is the digest of the complete file list. Qualification must consume that manifest and must not rebuild or load files from the source checkout:
+
+```sh
+make release-candidate
+bun tests/release/qualify.ts --host claude --manifest dist/candidate/manifest.json
+```
+
+The qualifier creates two Git consumers and a shared temporary host profile. It emits `pass`, `fail`, or `unavailable` records with the manifest identity and evidence paths. `unavailable` is a release failure for a required lane, not a pass. Native host lanes run on trusted release runners because the host CLIs and credentials are not assumed to exist on developer machines.
+
+## Host contract
+
+The release claim is about enforced edits and a verifiable review. It does not claim identical shutdown semantics.
+
+| Host | Qualified install/removal | Router/reviewer contract | Stop behaviour |
+| --- | --- | --- | --- |
+| Claude Code 2.1.337 (pin the version actually run) | Marketplace candidate revision, project scope; remove the same project plugin | namespaced `/frontend-craft:craft`; packaged reviewer and Claude hook events | Claude may veto stop when its Stop hook is active |
+| omp 19.4.9 (pin the version actually run) | project-owned candidate package/profile; remove that project registration | registered runtime extension and reviewer mechanism | end verdict is observable; no host veto is claimed |
+| Pi 1.6.0 (pin the version actually run) | project-scoped package source; restart after install; remove package | declared `pi.extensions` runtime adapter and reviewer mechanism | end verdict is observable; no host veto is claimed |
+| Codex CLI 0.157.1 (pin the version actually run) | blocked pending proof of project-scoped install | generated `.codex/agents` are packaged, but advisory mirrors are not qualification evidence | blocked; no veto or review evidence is claimed |
+
+For every qualified lane, the report records the exact host version, artifact identity, install scope, router entry, reviewer spawn identity, policy reason, before/after hashes, and uninstall/isolation result. A host-specific driver may report `unavailable`; it must never turn missing native capabilities into a synthetic pass.
 
 ## Host coverage
 

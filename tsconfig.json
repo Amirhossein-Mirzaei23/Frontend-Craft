@@ -9,5 +9,5 @@
     "types": ["bun"],
     "lib": ["ES2022"]
   },
-  "include": ["integrations/runtime/**/*.ts", "integrations/runtime/**/*.d.ts"]
+  "include": ["integrations/runtime/**/*.ts", "integrations/runtime/**/*.d.ts", "tests/release/**/*.ts"]
 }

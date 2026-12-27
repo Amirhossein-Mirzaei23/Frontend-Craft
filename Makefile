@@ -21,7 +21,7 @@ LDFLAGS     := -s -w \
 
 PLATFORMS   := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64
 
-.PHONY: all build binaries test vet fmt fmt-check lint check doctor validate-evals release clean
+.PHONY: all build binaries test vet fmt fmt-check lint check doctor validate-evals release release-candidate clean
 
 all: check
 
@@ -74,6 +74,11 @@ validate-evals:
 runtime-package: binaries
 	@mkdir -p dist
 	npm pack --ignore-scripts --pack-destination dist
+
+## release-candidate — build one immutable candidate directory and manifest.
+## Qualification consumes this directory; publishing must not rebuild it.
+release-candidate: binaries
+	bun tests/release/build-candidate.ts
 
 release:
 	goreleaser release --clean
