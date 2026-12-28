@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/amirtlbyn/frontend-craft/internal/lens"
 	"github.com/amirtlbyn/frontend-craft/internal/state"
 )
 
@@ -522,4 +523,35 @@ func indexOf(text, fragment string) int {
 		}
 	}
 	return -1
+}
+
+func TestGateBRejectsStaleWorkBinding(t *testing.T) {
+	floor := &lens.Floor{Paths: []lens.PathChange{{Path: "src/App.ts"}}, Lenses: []lens.Name{lens.Style}}
+	spawn := state.Spawn{ID: "call-1", Agent: state.AgentReviewer, SessionID: "session-1", Completed: true, ResultID: "result-1", At: state.Now(), CompletedAt: state.Now(), TranscriptSHA256: "transcript-hash", ReviewContentSHA256: state.ReviewContentDigest([]string{"style"}, nil, "")}
+	review := state.Review{SessionID: "session-1", SpawnID: "call-1", ResultID: "result-1", ReviewContentSHA256: state.ReviewContentDigest([]string{"style"}, nil, ""), Lenses: []string{"style"}, Spec: "spec", SpecDigest: "spec-a", ScenariosDigest: "sc-a", Base: "base", FloorDigest: "floor", WorkDigest: "work-a", At: state.Now()}
+	binding := ReviewBinding{SessionID: "session-1", Spec: "spec", SpecDigest: "spec-a", ScenariosDigest: "sc-a", Base: "base", FloorDigest: "floor", WorkDigest: "work-b"}
+	result := EvaluateGateB(floor, []state.Review{review}, []state.Spawn{spawn}, nil, "session-1", binding)
+	if result.OK {
+		t.Fatal("stale work binding made Gate B pass")
+	}
+	if result.Rounds != 0 {
+		t.Fatalf("stale review counted as current: %d rounds", result.Rounds)
+	}
+}
+
+func TestCheckWriteResolvesSymlinkAlias(t *testing.T) {
+	store, root := newRepo(t)
+	name := "2026-01-01-test"
+	_ = writeSpec(t, store, name, RouteTask)
+	if err := store.SetActiveSpec(name); err != nil {
+		t.Fatal(err)
+	}
+	aliasDir := filepath.Join(root, "alias")
+	if err := os.Symlink(root, aliasDir); err != nil {
+		t.Fatal(err)
+	}
+	gate := Open(store, root)
+	if decision := gate.CheckWrite(filepath.Join(aliasDir, "src", "App.tsx")); decision.Allowed() {
+		t.Fatal("symlink alias to source was allowed while the gate was shut")
+	}
 }

@@ -1,11 +1,9 @@
 import type { HostDriver } from "./types.ts";
 
-// Claude's marketplace install is intentionally not replaced with a local link:
-// qualification must exercise the immutable candidate revision.
-export const qualify: HostDriver = async () => [{
+export const qualify: HostDriver = async (context) => [{
   status: "unavailable",
-  step: "native-host",
-  expected: "Claude Code loads the candidate marketplace revision and exposes hooks",
-  observed: "No deterministic Claude Code marketplace driver is configured",
-  reason: "run this lane on the trusted release runner with the pinned Claude Code version",
+  step: "install",
+  expected: `Claude Code ${context.hostVersion} loads the immutable project candidate and exposes native hook events`,
+  observed: "Claude Code native marketplace/project installation is not available on this runner",
+  reason: "No trusted Claude Code executable and credentials were supplied; the required lane remains failing",
 }];

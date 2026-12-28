@@ -308,3 +308,43 @@ func TestSnapshotPathCannotClimbOut(t *testing.T) {
 		t.Errorf("the snapshot path holds a climb: %q", path)
 	}
 }
+
+func TestSpawnRequiresSuccessfulCompletion(t *testing.T) {
+	store := newStore(t)
+	if err := store.AddSpawn(Spawn{ID: "call-1", Agent: AgentReviewer, SessionID: "session-1"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := store.Spawns()[0].Completed; got {
+		t.Fatal("pre-tool admission must not be completed")
+	}
+	matched, err := store.CompleteSpawn("call-1", "session-1", "result-1", "", "")
+	if err != nil || matched {
+		t.Fatalf("completion without receipts matched=%v err=%v", matched, err)
+	}
+	matched, err = store.CompleteSpawn("call-1", "session-1", "result-1", "transcript-hash", "content-hash")
+	if err != nil || !matched {
+		t.Fatalf("CompleteSpawn matched=%v err=%v", matched, err)
+	}
+	spawn := store.Spawns()[0]
+	if !spawn.Completed || spawn.ResultID != "result-1" || spawn.TranscriptSHA256 != "transcript-hash" || spawn.ReviewContentSHA256 != "content-hash" || spawn.CompletedAt == "" {
+		t.Fatalf("spawn completion not recorded: %+v", spawn)
+	}
+}
+
+func TestCurrentWorkDigestChangesWithTrackedContent(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "file.ts")
+	if err := os.WriteFile(path, []byte("one"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before := CurrentWorkDigest(root, "")
+	if err := os.WriteFile(path, []byte("two"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if after := CurrentWorkDigest(root, ""); after == before {
+		t.Fatal("work digest did not change after source mutation")
+	}
+}

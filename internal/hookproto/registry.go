@@ -13,7 +13,7 @@ package hookproto
 // Name identifies one hook.
 type Name string
 
-// The nine hooks the plugin wires. See PLAN.md §6.3 for the seven base hooks
+// The ten hooks the plugin wires. See PLAN.md §6.3 for the seven base hooks
 // and §9.2 for the two frontend-specific ones.
 const (
 	GateSpec          Name = "gate-spec"
@@ -21,6 +21,7 @@ const (
 	ProtectApproval   Name = "protect-approval"
 	ProtectHumanOwned Name = "protect-human-owned"
 	AgentGate         Name = "agent-gate"
+	AgentGateComplete Name = "agent-gate-completion"
 	VerifyGates       Name = "verify-gates"
 	SessionContext    Name = "session-context"
 	ComponentGate     Name = "component-gate"
@@ -34,6 +35,7 @@ var All = []Name{
 	ProtectHumanOwned,
 	GateBashAfter,
 	AgentGate,
+	AgentGateComplete,
 	VerifyGates,
 	SessionContext,
 	ComponentGate,

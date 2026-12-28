@@ -2,6 +2,7 @@ package gate
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -27,6 +28,17 @@ type GateBResult struct {
 	Reviewers int `json:"reviewers"`
 }
 
+// ReviewBinding is the repository identity a review must match at evaluation.
+type ReviewBinding struct {
+	SessionID       string
+	Spec            string
+	SpecDigest      string
+	ScenariosDigest string
+	Base            string
+	FloorDigest     string
+	WorkDigest      string
+}
+
 // EvaluateGateB checks the recorded review against Gate B.
 //
 // Gate B has three requirements (PLAN.md §12):
@@ -37,22 +49,31 @@ type GateBResult struct {
 //
 // The first one is the one that stops the faking: a round with no spawn
 // behind it is a round nobody performed.
-func EvaluateGateB(floor *lens.Floor, reviews []state.Review, spawns []state.Spawn, findings []state.Finding, sessionID string) GateBResult {
+func EvaluateGateB(floor *lens.Floor, reviews []state.Review, spawns []state.Spawn, findings []state.Finding, sessionID string, bindings ...ReviewBinding) GateBResult {
 	result := GateBResult{}
-
 	if floor != nil {
 		result.Floor = floor.LensNames()
 	}
 
-	// The lenses that ran.
+	binding := ReviewBinding{SessionID: sessionID}
+	if len(bindings) > 0 {
+		binding = bindings[0]
+		if binding.SessionID == "" {
+			binding.SessionID = sessionID
+		}
+	}
+	completed := reviewerSpawns(spawns, binding.SessionID)
+	result.Reviewers = len(completed)
+	eligible := eligibleReviews(reviews, completed, binding)
+	result.Rounds = len(eligible)
+
 	covered := map[lens.Name]bool{}
-	for _, review := range reviews {
+	for _, review := range eligible {
 		for _, name := range review.Lenses {
 			parsed, ok := lens.ParseName(name)
-			if !ok {
-				continue
+			if ok {
+				covered[parsed] = true
 			}
-			covered[parsed] = true
 		}
 	}
 	coveredNames := make([]lens.Name, 0, len(covered))
@@ -60,75 +81,107 @@ func EvaluateGateB(floor *lens.Floor, reviews []state.Review, spawns []state.Spa
 		coveredNames = append(coveredNames, name)
 	}
 	result.Covered = lens.Names(lens.Sort(coveredNames))
-	result.Rounds = len(reviews)
 
-	// The reviewers that really ran.
-	reviewers := reviewerSpawns(spawns, sessionID)
-	result.Reviewers = len(reviewers)
-
-	// A diff with nothing in it has nothing to review. The finding check
-	// still runs: a finding waiting for a ruling does not stop waiting
-	// because the branch is quiet.
 	reviewable := floor != nil && len(floor.Paths) > 0
-
-	// 1. A review round, and a reviewer behind it.
-	switch {
-	case !reviewable:
-		// Nothing changed: no round is required.
-	case len(reviews) == 0:
-		result.Reasons = append(result.Reasons,
-			"no review round is recorded for this session.\n"+
-				"    Action: spawn the reviewer agent, then record the round:\n"+
-				"    `frontend-craft review record --lenses <lenses>`")
-	case len(reviewers) == 0:
-		result.Reasons = append(result.Reasons,
-			"no reviewer subagent is recorded, so the review round cannot be trusted.\n"+
-				"    A review round with no reviewer behind it is a round nobody performed.\n"+
-				"    Action: spawn the reviewer through the agent tool — the agent-gate hook\n"+
-				"    records the spawn — and record the round it produced.")
-	case !spawnPrecedesRound(reviewers, reviews):
-		result.Reasons = append(result.Reasons,
-			"the review round was recorded before any reviewer ran.\n"+
-				"    Action: spawn the reviewer through the agent tool, and record the round\n"+
-				"    after it has finished.")
+	if reviewable {
+		switch {
+		case len(eligible) == 0 && len(reviews) == 0:
+			result.Reasons = append(result.Reasons,
+				"no review round is recorded for this session.\n"+
+					"    Action: spawn the reviewer agent, then record the round:")
+		case len(completed) == 0:
+			result.Reasons = append(result.Reasons,
+				"no reviewer subagent is recorded: no successfully completed reviewer subagent is recorded for this session.\n"+
+					"    Failed, cancelled, timed-out, or mismatched results are not review evidence.")
+		case len(eligible) == 0:
+			result.Reasons = append(result.Reasons,
+				"no review round is bound to a successfully completed reviewer in the current session.\n"+
+					"    Record the round after the reviewer result arrives, using its measured spawn identity.")
+		}
 	}
 
-	// 2. The lenses that ran cover the floor.
 	if floor != nil && reviewable {
 		missing := floor.Missing(lens.Sort(coveredNames))
 		if len(missing) > 0 {
 			result.Missing = lens.Names(missing)
 			result.Reasons = append(result.Reasons, fmt.Sprintf(
 				"the lenses that ran do not cover the lens floor: %s are missing.\n"+
-					"    The floor is computed from the changed paths:\n"+
-					"    `frontend-craft lens floor`\n"+
-					"    Action: review the missing lenses and record the round again:\n"+
-					"    `frontend-craft review record --lenses %s`",
-				strings.Join(result.Missing, ", "),
-				strings.Join(append(append([]string{}, result.Covered...), result.Missing...), ",")))
+					"    Action: review the missing lenses and record the round again:",
+				strings.Join(result.Missing, ", ")))
 		}
 	}
 
-	// 3. No confirmed finding of critical or high severity is unadjudicated.
+	current := map[string]state.Finding{}
 	for _, finding := range findings {
-		if finding.Adjudicated {
+		if binding.SessionID == "" || finding.SessionID != binding.SessionID {
 			continue
 		}
-		if finding.Status != state.FindingConfirmed {
+		current[finding.ID] = finding
+	}
+	for _, review := range eligible {
+		for _, finding := range review.Findings {
+			if finding.SessionID != binding.SessionID {
+				continue
+			}
+			if _, ok := current[finding.ID]; !ok {
+				current[finding.ID] = finding
+			}
+		}
+	}
+	ids := make([]string, 0, len(current))
+	for id := range current {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		finding := current[id]
+		if finding.Adjudicated || finding.Status != state.FindingConfirmed {
 			continue
 		}
 		switch strings.ToLower(finding.Severity) {
 		case state.SeverityCritical, state.SeverityHigh:
 			result.Reasons = append(result.Reasons, fmt.Sprintf(
-				"finding %s is Confirmed-%s and is not adjudicated: %s\n"+
-					"    Action: fix it, or have the developer rule on it:\n"+
-					"    `frontend-craft review adjudicate %s --status accepted --note \"<why>\"`",
+				"finding %s is Confirmed-%s and is not adjudicated: %s\n    Action: fix it, or have the developer rule on it with `frontend-craft review adjudicate %s --status accepted`.",
 				finding.ID, strings.ToUpper(finding.Severity), findingTitle(finding), finding.ID))
 		}
 	}
-
 	result.OK = len(result.Reasons) == 0
 	return result
+}
+
+// ReviewEligible reports whether a review round is bound to a successfully
+// completed reviewer in the current Gate B context.
+func ReviewEligible(review state.Review, spawns []state.Spawn, binding ReviewBinding) bool {
+	completed := reviewerSpawns(spawns, binding.SessionID)
+	return len(eligibleReviews([]state.Review{review}, completed, binding)) == 1
+}
+
+func eligibleReviews(reviews []state.Review, spawns []state.Spawn, binding ReviewBinding) []state.Review {
+	byID := map[string]state.Spawn{}
+	for _, spawn := range spawns {
+		byID[spawn.ID] = spawn
+	}
+	var eligible []state.Review
+	for _, review := range reviews {
+		if binding.SessionID == "" || review.SessionID != binding.SessionID {
+			continue
+		}
+		spawn, ok := byID[review.SpawnID]
+		if !ok || review.SpawnID == "" || review.ResultID == "" || spawn.ResultID != review.ResultID {
+			continue
+		}
+		if spawn.TranscriptSHA256 == "" || spawn.ReviewContentSHA256 == "" || review.ReviewContentSHA256 == "" || review.ReviewContentSHA256 != spawn.ReviewContentSHA256 || state.ReviewContentDigest(review.Lenses, review.Findings, review.Notes) != review.ReviewContentSHA256 {
+			continue
+		}
+		if binding.Spec != "" && (review.Spec != binding.Spec || review.SpecDigest != binding.SpecDigest || review.ScenariosDigest != binding.ScenariosDigest || review.Base != binding.Base || review.FloorDigest != binding.FloorDigest || review.WorkDigest != binding.WorkDigest) {
+			continue
+		}
+		if !spawnPrecedesRound([]state.Spawn{spawn}, []state.Review{review}) {
+			continue
+		}
+		eligible = append(eligible, review)
+	}
+	return eligible
 }
 
 // findingTitle describes a finding in one line.
@@ -146,10 +199,10 @@ func findingTitle(finding state.Finding) string {
 func reviewerSpawns(spawns []state.Spawn, sessionID string) []state.Spawn {
 	var found []state.Spawn
 	for _, spawn := range spawns {
-		if !state.IsReviewer(spawn.Agent) {
+		if !state.IsReviewer(spawn.Agent) || !spawn.Completed || spawn.CompletedAt == "" || spawn.ResultID == "" || spawn.TranscriptSHA256 == "" || spawn.ReviewContentSHA256 == "" {
 			continue
 		}
-		if sessionID != "" && spawn.SessionID != sessionID {
+		if sessionID == "" || spawn.SessionID != sessionID {
 			continue
 		}
 		found = append(found, spawn)
@@ -180,7 +233,11 @@ func spawnPrecedesRound(spawns []state.Spawn, reviews []state.Review) bool {
 	}
 
 	for _, spawn := range spawns {
-		when, err := time.Parse(time.RFC3339, spawn.At)
+		timestamp := spawn.CompletedAt
+		if timestamp == "" {
+			timestamp = spawn.At
+		}
+		when, err := time.Parse(time.RFC3339, timestamp)
 		if err != nil {
 			continue
 		}

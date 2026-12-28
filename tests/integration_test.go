@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -81,10 +82,20 @@ func TestSyntheticTaskWorkflow(t *testing.T) {
 	if err := store.WriteSession(sessionForWork); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.AddSpawn(state.Spawn{ID: "review-1", Agent: state.AgentReviewer, SessionID: "synthetic", At: state.Now()}); err != nil {
+	completedAt := state.Now()
+	contentDigest := state.ReviewContentDigest([]string{"spec"}, nil, "")
+	floor := &lens.Floor{Paths: []lens.PathChange{{Path: "src/page.tsx"}}, Lenses: []lens.Name{lens.Spec}}
+	floorBytes, _ := json.Marshal(floor)
+	binding := gate.ReviewBinding{
+		SessionID: "synthetic", Spec: store.ActiveSpecName(),
+		SpecDigest:      state.FileDigest(filepath.Join(store.SpecsDir(), store.ActiveSpecName(), "spec.md")),
+		ScenariosDigest: state.FileDigest(filepath.Join(store.SpecsDir(), store.ActiveSpecName(), "scenarios.md")),
+		FloorDigest:     state.Digest(floorBytes), WorkDigest: state.CurrentWorkDigest(root, ""),
+	}
+	if err := store.AddSpawn(state.Spawn{ID: "review-1", Agent: state.AgentReviewer, SessionID: "synthetic", At: completedAt, Completed: true, CompletedAt: completedAt, ResultID: "result-1", TranscriptSHA256: "transcript-hash", ReviewContentSHA256: contentDigest}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.AddReview(state.Review{SessionID: "synthetic", Agent: state.AgentReviewer, Lenses: []string{"spec"}, At: state.Now()}); err != nil {
+	if err := store.AddReview(state.Review{SessionID: "synthetic", Agent: state.AgentReviewer, Lenses: []string{"spec"}, At: state.Now(), SpawnID: "review-1", ResultID: "result-1", TranscriptSHA256: "transcript-hash", ReviewContentSHA256: contentDigest, Spec: binding.Spec, SpecDigest: binding.SpecDigest, ScenariosDigest: binding.ScenariosDigest, Base: binding.Base, FloorDigest: binding.FloorDigest, WorkDigest: binding.WorkDigest}); err != nil {
 		t.Fatal(err)
 	}
 	trace, ok := store.ReadTrace()
@@ -105,11 +116,10 @@ func TestSyntheticTaskWorkflow(t *testing.T) {
 	if !gateA.OK {
 		t.Fatalf("Gate A did not become green: %#v", gateA.Reasons)
 	}
-	floor := &lens.Floor{Paths: []lens.PathChange{{Path: "src/page.tsx"}}, Lenses: []lens.Name{lens.Spec}}
 	if result := gate.EvaluateGateB(floor, nil, nil, nil, "synthetic"); result.OK {
 		t.Fatal("Gate B became green without a review or reviewer spawn")
 	}
-	gateB := gate.EvaluateGateB(floor, store.Reviews(), store.Spawns(), nil, "synthetic")
+	gateB := gate.EvaluateGateB(floor, store.Reviews(), store.Spawns(), nil, "synthetic", binding)
 	if !gateB.OK {
 		t.Fatalf("Gate B did not become green: %#v", gateB.Reasons)
 	}

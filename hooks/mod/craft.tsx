@@ -10,13 +10,15 @@
 
 /* @jsx h */
 
-type Child = VNode | string | number | null | undefined | Child[];
-type Props = Record<string, unknown> & { children?: Child };
-type VNode = { type: string; props: Props };
+ type Child = VNode | string | number | null | undefined | Child[];
+ type Props = Record<string, unknown> & { children?: Child };
+ type Component = (props: Props) => VNode;
+ type VNode = { type: string | Component; props: Props };
 
-function h(type: string, props: Props | null, ...children: Child[]): VNode {
-  return { type, props: { ...(props || {}), children } };
-}
+ function h(type: string | Component, props: Props | null, ...children: Child[]): VNode {
+   const nextProps = { ...(props || {}), children };
+   return typeof type === "function" ? type(nextProps) : { type, props: nextProps };
+ }
 
 declare global {
   namespace JSX {
@@ -42,7 +44,7 @@ export type Model = {
   };
   gate_b?: {
     status?: Status; lens_floor?: string[]; covered_lenses?: string[]; missing_lenses?: string[];
-    review_rounds?: Array<{ at?: string; agent?: string; lenses?: string[]; findings?: Finding[] }>;
+    review_rounds?: Array<{ at?: string; agent?: string; status?: Status; lenses?: string[]; findings?: Finding[] }>;
     reviewer_spawns?: Array<{ agent?: string; model?: string; at?: string }>;
     findings?: Finding[]; blocking_findings?: Finding[];
   };
@@ -60,6 +62,10 @@ export type BoardActions = {
   openThemePicker?: () => void;
   /** Re-read ui-state after a host action, when the host supports it. */
   refresh?: () => void;
+  /** The host-owned finding selection. A selection change should trigger a re-render. */
+  selectedFindingId?: string;
+  /** Update the host-owned finding selection. */
+  selectFinding?: (id: string) => void;
 };
 
 const unknown = (value: Status) => value || "unknown";
@@ -117,7 +123,7 @@ function GateB({ gate, selected, onSelect }: { gate: Model["gate_b"]; selected?:
     <div className="gate-summary"><Badge value={value.status} /> <span>lens floor: {list(value.lens_floor).join(", ") || "unknown"}</span></div>
     <p>covered: {list(value.covered_lenses).join(", ") || "unknown"} · missing: {list(value.missing_lenses).join(", ") || "none"}</p>
     <h3>Review rounds</h3>{list(value.review_rounds).length === 0 ? <Empty /> : list(value.review_rounds).map((round, index) =>
-      <div className="round" key={`${round.at}-${index}`}><Badge value="passed" /><span>{text(round.agent)} · {text(round.at)} · {list(round.lenses).join(", ") || "unknown"}</span></div>
+      <div className="round" key={`${round.at}-${index}`}><Badge value={round.status} /><span>{text(round.agent)} · {text(round.at)} · {list(round.lenses).join(", ") || "unknown"}</span></div>
     )}
     <p>reviewer spawns: {list(value.reviewer_spawns).length || 0}</p>
     <h3>Findings <small>(select one, then press <kbd>d</kbd>)</small></h3>
@@ -141,8 +147,11 @@ export function parseUiState(raw: string): Model {
 
 export function CraftBoard({ model, actions = {} }: { model: Model | string; actions?: BoardActions }) {
   const state = typeof model === "string" ? parseUiState(model) : model;
-  let selected = "";
-  const select = (id: string) => { selected = id; };
+  const selected = actions.selectedFindingId;
+  const select = (id: string) => {
+    actions.selectFinding?.(id);
+    actions.refresh?.();
+  };
   const key = (event: { key?: string }) => {
     if (event.key === "o" && state.active_spec) {
       actions.openFiles?.(["spec.md", "scenarios.md", "design.md", "tasks.md"].map(file => `${state.repository_root || "."}/.claude/fe/specs/${state.active_spec?.name || ""}/${file}`));
@@ -163,9 +172,9 @@ export function CraftBoard({ model, actions = {} }: { model: Model | string; act
   };
   return <main className="craft-board" tabIndex={0} onKeyDown={key}>
     <header><div><span className="eyebrow">FRONTEND CRAFT / LIVE EVIDENCE</span><h1>Engineering board</h1></div><div className="schema">{text(state.schema)}</div></header>
-    <Spec model={state} actions={actions} />
-    <GateA gate={state.gate_a} scenarios={state.scenarios} />
-    <GateB gate={state.gate_b} selected={selected} onSelect={select} />
+    {Spec({ model: state, actions })}
+    {GateA({ gate: state.gate_a, scenarios: state.scenarios })}
+    {GateB({ gate: state.gate_b, selected, onSelect: select })}
     <footer><span>cost / agent: {state.cost_per_agent == null ? "unavailable" : state.cost_per_agent}</span><span>renderer only · unknown means unknown</span></footer>
   </main>;
 }

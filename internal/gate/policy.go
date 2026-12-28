@@ -64,12 +64,12 @@ func (g *Gate) CheckWrite(path string) Decision {
 
 	case KindSource:
 		if g.State.SourceShut() {
-			return Decision{Deny: true, Reason: g.sourceReason(rel)}
+			return requestedPathDecision(Decision{Deny: true, Reason: g.sourceReason(rel)}, g.Root, path, rel)
 		}
 
 	case KindTest:
 		if g.State.TestShut() {
-			return Decision{Deny: true, Reason: g.testReason(rel)}
+			return requestedPathDecision(Decision{Deny: true, Reason: g.testReason(rel)}, g.Root, path, rel)
 		}
 	}
 
@@ -122,11 +122,11 @@ func (g *Gate) CheckBash(command string) Decision {
 			switch ClassifyPath(rel) {
 			case KindSource:
 				if g.State.SourceShut() {
-					return Decision{Deny: true, Reason: g.sourceReason(rel)}
+					return requestedPathDecision(Decision{Deny: true, Reason: g.sourceReason(rel)}, g.Root, target, rel)
 				}
 			case KindTest:
 				if g.State.TestShut() {
-					return Decision{Deny: true, Reason: g.testReason(rel)}
+					return requestedPathDecision(Decision{Deny: true, Reason: g.testReason(rel)}, g.Root, target, rel)
 				}
 			}
 		}
@@ -139,27 +139,67 @@ func (g *Gate) CheckBash(command string) Decision {
 //
 // The second return value is false when the path is outside the repository.
 func (g *Gate) relative(path string) (string, bool) {
-	if path == "" {
+	return ResolvePath(g.Root, path)
+}
+
+// ResolvePath resolves existing symlink components and the nearest existing
+// parent for a new target, then returns a canonical repository-relative path.
+// A resolved target outside root is never brought back inside by lexical form.
+func ResolvePath(root, target string) (string, bool) {
+	if root == "" || target == "" {
 		return "", false
 	}
-
-	if filepath.IsAbs(path) {
-		rel, err := filepath.Rel(g.Root, path)
-		if err != nil {
-			return "", false
-		}
-		rel = filepath.ToSlash(rel)
-		if rel == ".." || strings.HasPrefix(rel, "../") {
-			return "", false
-		}
-		return normalizePath(rel), true
-	}
-
-	clean := normalizePath(path)
-	if clean == "" {
+	rootAbs, err := filepath.Abs(root)
+	if err != nil {
 		return "", false
 	}
-	return clean, true
+	rootReal, err := filepath.EvalSymlinks(rootAbs)
+	if err != nil {
+		rootReal = filepath.Clean(rootAbs)
+	}
+	absolute := target
+	if !filepath.IsAbs(absolute) {
+		absolute = filepath.Join(rootAbs, absolute)
+	}
+	absolute = filepath.Clean(absolute)
+
+	candidate := absolute
+	var suffix []string
+	for {
+		resolved, evalErr := filepath.EvalSymlinks(candidate)
+		if evalErr == nil {
+			for i := len(suffix) - 1; i >= 0; i-- {
+				resolved = filepath.Join(resolved, suffix[i])
+			}
+			absolute = filepath.Clean(resolved)
+			break
+		}
+		parent := filepath.Dir(candidate)
+		if parent == candidate {
+			return "", false
+		}
+		suffix = append(suffix, filepath.Base(candidate))
+		candidate = parent
+	}
+
+	rel, err := filepath.Rel(rootReal, absolute)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return normalizePath(filepath.ToSlash(rel)), true
+}
+
+func requestedPathDecision(decision Decision, root, requested, resolved string) Decision {
+	lexical := requested
+	if filepath.IsAbs(lexical) {
+		if rel, err := filepath.Rel(root, lexical); err == nil {
+			lexical = filepath.ToSlash(rel)
+		}
+	}
+	if normalizePath(lexical) != resolved {
+		decision.Reason += fmt.Sprintf("\nRequested path: %s", requested)
+	}
+	return decision
 }
 
 // sourceReason explains a refused source file.

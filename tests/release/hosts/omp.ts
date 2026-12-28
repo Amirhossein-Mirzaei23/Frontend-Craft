@@ -1,9 +1,9 @@
 import type { HostDriver } from "./types.ts";
 
-export const qualify: HostDriver = async () => [{
+export const qualify: HostDriver = async (context) => [{
   status: "unavailable",
-  step: "native-host",
-  expected: "omp loads a project-owned candidate and vetoes protected native edits",
-  observed: "No deterministic omp project-profile driver is configured",
-  reason: "run this lane on the trusted release runner with the pinned omp version",
+  step: "install",
+  expected: `omp ${context.hostVersion} installs the candidate with project scope and exposes native tool events`,
+  observed: "omp project installation and native lifecycle evidence are not available on this runner",
+  reason: "No pinned omp executable with a supported project-profile driver was supplied; the required lane remains failing",
 }];

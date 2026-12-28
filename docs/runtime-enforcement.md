@@ -28,14 +28,15 @@ A response is versioned and contains `action: allow|block`, with a human-readabl
 
 ## Release qualification
 
-`make release-candidate` builds the platform binaries once, copies every host-consumed file into `dist/candidate/`, and writes `manifest.json`. Every file has a SHA-256 digest; `artifactIdentity` is the digest of the complete file list. Qualification must consume that manifest and must not rebuild or load files from the source checkout:
+`make release-candidate` builds the platform binaries once, copies every host-consumed file (including the root `agents/` reviewer definitions) into `dist/candidate/`, and writes `manifest.json`. Every payload file has a SHA-256 digest; `artifactIdentity` is the digest of the complete file list, excluding the manifest itself. The tarball is canonical: qualification lists it for traversal and link entries, extracts it into a clean temporary root, verifies the manifest and archive SHA-256, and passes only that installed root to a host driver. Qualification must not rebuild or load files from the source checkout:
 
 ```sh
 make release-candidate
-bun tests/release/qualify.ts --host claude --manifest dist/candidate/manifest.json
+bun tests/release/qualify.ts --host claude --manifest dist/candidate/manifest.json \
+  --archive dist/frontend-craft-candidate-0.1.0-<identity-prefix>.tar.gz
 ```
 
-The qualifier creates two Git consumers and a shared temporary host profile. It emits `pass`, `fail`, or `unavailable` records with the manifest identity and evidence paths. `unavailable` is a release failure for a required lane, not a pass. Native host lanes run on trusted release runners because the host CLIs and credentials are not assumed to exist on developer machines.
+The qualifier creates two Git consumers and a shared temporary host profile. It emits a versioned report with the policy, run/attempt, host job metadata, archive digest, installed-root path, installed-file digests, ordered scenario evidence, and reviewer correlation IDs. It emits `pass`, `fail`, or `unavailable` records with the manifest identity and evidence paths. `unavailable` is a release failure for a required lane, not a pass. Native host lanes run on trusted release runners because the host CLIs and credentials are not assumed to exist on developer machines. Aggregation requires complete ordered evidence from exactly one successful job per required host in the same workflow run and attempt.
 
 ## Host contract
 
@@ -71,7 +72,7 @@ The first release supports Linux amd64/arm64 and macOS amd64/arm64 only.
 
 From a separate project, install a reviewed local checkout with `pi install -l /path/to/frontend-craft` or `omp plugin link --scope project /path/to/frontend-craft`. Omit `-l` for Pi user scope; use `--scope user` for OMP user scope. Restart the host and grant project trust only after reviewing the package. Update a linked checkout by updating its files and restarting. Remove with `pi remove -l /path/to/frontend-craft` or `omp plugin uninstall --scope project frontend-craft-runtime`. For a temporary policy bypass, start the host with `CRAFT_FRONTEND_HOOKS=off` and a working binary.
 
-`bin/frontend-craft doctor --harness all` inspects on-disk wiring, not a live process: `loaded: unknown` is not proof of enforcement. The Pi/OMP adapters cover native bash/write/edit calls with command or single-file path inputs, not arbitrary tools or reviewer spawns. Their lifecycle callbacks report a failed verification; unlike Claude Stop they cannot veto shutdown.
+`bin/frontend-craft doctor --harness all` inspects on-disk wiring, not a live process: `loaded: unknown` is not proof of enforcement. The Pi/OMP adapters cover native bash/write/edit calls and Agent/Task reviewer spawns. Multi-target edits are rejected before execution because the shared policy contract is single target, with multiple hunks allowed for that target. Conflicting top-level `path`, `filePath`, and `file_path` aliases are also rejected before the runtime; aliases that resolve to the same target are normalized while retaining each nested target field. Successful and failed Agent/Task results both reach the runtime bridge as `post_tool` or `post_tool_failure`; only a successful correlated result can satisfy reviewer completion. Their lifecycle callbacks report a failed verification; unlike Claude Stop they cannot veto shutdown.
 
 One-shot process budget: 20 ms mean for a no-op on a local filesystem. On this Linux amd64 checkout the first invocation took 6.71 ms (OS cache not flushed); 100 and 500 warm calls averaged 5.27 and 4.55 ms respectively. Closed-gate Bash snapshots depend on repository size and are outside the no-op budget.
 

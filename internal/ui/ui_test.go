@@ -108,10 +108,18 @@ func TestBuildReflectsGateEvidenceAndReviewerSpawn(t *testing.T) {
 		t.Fatal(err)
 	}
 	spawnAt := time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)
-	if err := store.AddSpawn(state.Spawn{ID: "spawn-1", Agent: state.AgentReviewer, SessionID: "s-1", At: spawnAt}); err != nil {
+	if err := store.AddSpawn(state.Spawn{ID: "spawn-1", Agent: state.AgentReviewer, SessionID: "s-1", At: spawnAt, Completed: true, ResultID: "result-1", CompletedAt: spawnAt, TranscriptSHA256: "transcript-hash", ReviewContentSHA256: state.ReviewContentDigest([]string{"spec", "style", "component", "accessibility"}, nil, "")}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.AddReview(state.Review{SessionID: "s-1", Agent: state.AgentReviewer, At: at, Lenses: []string{"spec", "style", "component", "accessibility"}}); err != nil {
+	context, err := contextFor(root, pluginRootForTest(t), "low", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	binding := currentReviewBinding(root, store, state.Session{SessionID: "s-1", Spec: name}, context.floor)
+	if err := store.AddReview(state.Review{SessionID: "s-1", Agent: state.AgentReviewer, At: at, Lenses: []string{"spec", "style", "component", "accessibility"}, SpawnID: "spawn-1", ResultID: "result-1", ReviewContentSHA256: state.ReviewContentDigest([]string{"spec", "style", "component", "accessibility"}, nil, ""), Spec: binding.Spec, SpecDigest: binding.SpecDigest, ScenariosDigest: binding.ScenariosDigest, Base: binding.Base, FloorDigest: binding.FloorDigest, WorkDigest: binding.WorkDigest}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.AddReview(state.Review{SessionID: "s-1", Agent: state.AgentReviewer, At: at, Lenses: []string{"spec"}, SpawnID: "spawn-1", ResultID: "different-result", ReviewContentSHA256: state.ReviewContentDigest([]string{"spec"}, nil, ""), Spec: binding.Spec, SpecDigest: binding.SpecDigest, ScenariosDigest: binding.ScenariosDigest, Base: binding.Base, FloorDigest: binding.FloorDigest, WorkDigest: binding.WorkDigest}); err != nil {
 		t.Fatal(err)
 	}
 	model, err := Build(root, pluginRootForTest(t))
@@ -123,6 +131,9 @@ func TestBuildReflectsGateEvidenceAndReviewerSpawn(t *testing.T) {
 	}
 	if model.GateB.Status != "passed" || len(model.GateB.ReviewerSpawns) != 1 {
 		t.Fatalf("gate B evidence: %+v", model.GateB)
+	}
+	if len(model.GateB.ReviewRounds) != 2 || model.GateB.ReviewRounds[0].Status != "passed" || model.GateB.ReviewRounds[1].Status != "stale" {
+		t.Fatalf("review round statuses: %+v", model.GateB.ReviewRounds)
 	}
 	if err := store.UpsertFinding(state.Finding{ID: "F-1", Lens: "component", Severity: state.SeverityHigh, Status: state.FindingConfirmed, Title: "broken button contract"}); err != nil {
 		t.Fatal(err)

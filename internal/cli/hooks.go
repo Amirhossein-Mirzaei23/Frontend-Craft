@@ -32,6 +32,7 @@ var hookImplementations = map[hookproto.Name]hookFunc{
 	hookproto.ProtectHumanOwned: hookProtectHumanOwned,
 	hookproto.GateBashAfter:     hookGateBashAfter,
 	hookproto.AgentGate:         hookAgentGate,
+	hookproto.AgentGateComplete: hookAgentGateCompletion,
 	hookproto.VerifyGates:       hookVerifyGates,
 	hookproto.ComponentGate:     hookComponentGate,
 	hookproto.A11yStatic:        hookA11yStatic,

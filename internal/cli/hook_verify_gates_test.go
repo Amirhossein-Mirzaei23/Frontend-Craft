@@ -92,19 +92,24 @@ func (f *gateFixture) recordTrace() {
 // recordReview records a reviewer spawn and the round it produced.
 func (f *gateFixture) recordReview() {
 	if err := f.store.AddSpawn(state.Spawn{
-		ID:        "call-1",
-		Agent:     "reviewer",
-		Model:     "sonnet",
-		SessionID: "session-1",
-		At:        state.Now(),
+		ID: "call-1", Agent: "reviewer", Model: "sonnet", SessionID: "session-1",
+		At: state.Now(), Completed: true, ResultID: "result-1", CompletedAt: state.Now(),
+		TranscriptSHA256: "transcript-hash", ReviewContentSHA256: state.ReviewContentDigest([]string{"spec", "style", "component", "accessibility"}, nil, ""),
 	}); err != nil {
 		panic(err)
 	}
+	floor, err := computeLensFloor(f.root)
+	if err != nil {
+		panic(err)
+	}
+	binding := currentReviewBinding(f.root, f.store, floor)
 	if err := f.store.AddReview(state.Review{
-		SessionID: "session-1",
-		Agent:     "reviewer",
-		Lenses:    []string{"spec", "style", "component", "accessibility"},
-		At:        state.Now(),
+		SessionID: "session-1", Agent: "reviewer",
+		Lenses: []string{"spec", "style", "component", "accessibility"}, At: state.Now(),
+		SpawnID: "call-1", ResultID: "result-1", TranscriptSHA256: "transcript-hash",
+		ReviewContentSHA256: state.ReviewContentDigest([]string{"spec", "style", "component", "accessibility"}, nil, ""), Spec: binding.Spec,
+		SpecDigest: binding.SpecDigest, ScenariosDigest: binding.ScenariosDigest,
+		Base: binding.Base, FloorDigest: binding.FloorDigest, WorkDigest: binding.WorkDigest,
 	}); err != nil {
 		panic(err)
 	}
@@ -185,7 +190,7 @@ func TestVerifyGatesRefusesAnUnrecordedReviewer(t *testing.T) {
 	if code != 2 {
 		t.Fatalf("the session was allowed with an unrecorded reviewer: %d", code)
 	}
-	if !strings.Contains(stderr, "no reviewer subagent is recorded") {
+	if !strings.Contains(stderr, "no successfully completed reviewer") {
 		t.Errorf("the refusal does not name the missing reviewer:\n%s", stderr)
 	}
 }
@@ -260,13 +265,13 @@ func TestVerifyGatesRefusesAMissingChecks(t *testing.T) {
 // Gate B: a confirmed finding of high severity waits for the developer.
 func TestVerifyGatesRefusesAnOpenHighFinding(t *testing.T) {
 	fixture := newGateFixture(t)
-	if err := fixture.store.UpsertFinding(state.Finding{
-		ID:       "F-1",
-		Lens:     "logic",
-		Severity: state.SeverityHigh,
-		Status:   state.FindingConfirmed,
-		Title:    "the total is rounded twice",
-	}); err != nil {
+	finding := state.Finding{ID: "F-1", SessionID: "session-1", Lens: "logic", Severity: state.SeverityHigh, Status: state.FindingConfirmed, Title: "the total is rounded twice"}
+	if err := fixture.store.UpsertFinding(finding); err != nil {
+		t.Fatal(err)
+	}
+	reviews := fixture.store.Reviews()
+	reviews[0].Findings = []state.Finding{finding}
+	if err := state.WriteJSON(fixture.store.StatePath(state.ReviewsFile), reviews); err != nil {
 		t.Fatal(err)
 	}
 
@@ -328,8 +333,12 @@ func TestVerifyGatesAllowsAnUnapprovedSpec(t *testing.T) {
 func TestVerifyGatesAllowsWhenNothingChanged(t *testing.T) {
 	fixture := newGateFixture(t)
 
-	if err := os.Remove(filepath.Join(fixture.root, "components", "ui", "Button.tsx")); err != nil {
-		t.Fatal(err)
+	for _, path := range []string{
+		"components/ui/Button.tsx", "package.json", "package-lock.json", "next.config.js",
+	} {
+		if err := os.Remove(filepath.Join(fixture.root, filepath.FromSlash(path))); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	code, _, stderr := runTheHook(t, hookVerifyGates, stopPayload(fixture.root))

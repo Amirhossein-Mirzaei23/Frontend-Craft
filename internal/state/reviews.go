@@ -1,7 +1,9 @@
 package state
 
 import (
+	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 )
 
@@ -23,6 +25,66 @@ type Review struct {
 	Notes string `json:"notes,omitempty"`
 	// At is when the round was recorded.
 	At string `json:"at"`
+	// SpawnID identifies the completed reviewer admission that produced this round.
+	SpawnID string `json:"spawn_id,omitempty"`
+	// ResultID identifies the successful reviewer result.
+	ResultID string `json:"result_id,omitempty"`
+	// TranscriptSHA256 identifies the host transcript used for this round.
+	TranscriptSHA256 string `json:"transcript_sha256,omitempty"`
+	// ReviewContentSHA256 binds this stored document to the runtime receipt.
+	ReviewContentSHA256 string `json:"review_content_sha256,omitempty"`
+	// Spec is the active spec name at review time.
+	Spec string `json:"spec,omitempty"`
+	// SpecDigest and ScenariosDigest bind the round to exact approved bytes.
+	SpecDigest      string `json:"spec_digest,omitempty"`
+	ScenariosDigest string `json:"scenarios_digest,omitempty"`
+	// Base is the session base used for the floor and work digest.
+	Base string `json:"base,omitempty"`
+	// FloorDigest identifies the exact lens floor reviewed.
+	FloorDigest string `json:"floor_digest,omitempty"`
+	// WorkDigest identifies the current repository work at review time.
+	WorkDigest string `json:"work_digest,omitempty"`
+}
+
+// ReviewContentDigest returns the canonical digest of the structured review
+// content. Runtime receipts and recorded rounds use the same projection so
+// metadata such as session IDs and timestamps cannot alter the content hash.
+func ReviewContentDigest(lenses []string, findings []Finding, notes string) string {
+	canonicalLenses := append([]string(nil), lenses...)
+	for index := range canonicalLenses {
+		canonicalLenses[index] = strings.TrimSpace(canonicalLenses[index])
+	}
+	sort.Strings(canonicalLenses)
+
+	type canonicalFinding struct {
+		ID       string `json:"id"`
+		Lens     string `json:"lens"`
+		Severity string `json:"severity"`
+		Status   string `json:"status"`
+		Title    string `json:"title"`
+		Path     string `json:"path"`
+		Line     int    `json:"line"`
+	}
+	canonicalFindings := make([]canonicalFinding, 0, len(findings))
+	for _, finding := range findings {
+		canonicalFindings = append(canonicalFindings, canonicalFinding{
+			ID: finding.ID, Lens: finding.Lens, Severity: finding.Severity, Status: finding.Status,
+			Title: finding.Title, Path: finding.Path, Line: finding.Line,
+		})
+	}
+	sort.SliceStable(canonicalFindings, func(i, j int) bool {
+		if canonicalFindings[i].ID != canonicalFindings[j].ID {
+			return canonicalFindings[i].ID < canonicalFindings[j].ID
+		}
+		return canonicalFindings[i].Lens < canonicalFindings[j].Lens
+	})
+	payload := struct {
+		Lenses   []string           `json:"lenses"`
+		Findings []canonicalFinding `json:"findings"`
+		Notes    string             `json:"notes,omitempty"`
+	}{Lenses: canonicalLenses, Findings: canonicalFindings, Notes: notes}
+	data, _ := json.Marshal(payload)
+	return Digest(data)
 }
 
 // Finding is one thing the reviewer found.
@@ -34,6 +96,8 @@ type Review struct {
 type Finding struct {
 	// ID identifies the finding inside the session.
 	ID string `json:"id"`
+	// SessionID binds the finding and its adjudication to the review session.
+	SessionID string `json:"session_id"`
 	// Lens is the lens that found it.
 	Lens string `json:"lens"`
 	// Severity is how bad it is: critical, high, medium or low.
@@ -102,6 +166,7 @@ func (s *Store) AddReview(review Review) error {
 		review.SessionID = s.CurrentSessionID()
 	}
 	for index := range review.Findings {
+		review.Findings[index].SessionID = review.SessionID
 		if review.Findings[index].At == "" {
 			review.Findings[index].At = review.At
 		}
@@ -139,6 +204,9 @@ func (s *Store) Findings() []Finding {
 func (s *Store) UpsertFinding(finding Finding) error {
 	findings := s.Findings()
 
+	if finding.SessionID == "" {
+		finding.SessionID = s.CurrentSessionID()
+	}
 	if finding.At == "" {
 		finding.At = Now()
 	}
@@ -147,7 +215,7 @@ func (s *Store) UpsertFinding(finding Finding) error {
 	}
 
 	for index, existing := range findings {
-		if existing.ID != finding.ID {
+		if existing.ID != finding.ID || existing.SessionID != finding.SessionID {
 			continue
 		}
 		if existing.Adjudicated {
@@ -170,9 +238,10 @@ func (s *Store) UpsertFinding(finding Finding) error {
 // command, the same way it refuses the agent approving its own spec.
 func (s *Store) Adjudicate(id, status, note string) (Finding, error) {
 	findings := s.Findings()
+	sessionID := s.CurrentSessionID()
 
 	for index, finding := range findings {
-		if finding.ID != id {
+		if finding.ID != id || finding.SessionID != sessionID {
 			continue
 		}
 		if status == FindingRejected {
@@ -198,8 +267,25 @@ func (s *Store) Adjudicate(id, status, note string) (Finding, error) {
 // The developer's ruling is what closes them. A reviewer cannot close its own
 // finding, because then the review would say whatever it wanted.
 func (s *Store) BlockingFindings() []Finding {
-	var blocking []Finding
+	return s.SessionBlockingFindings(s.CurrentSessionID())
+}
+
+// SessionFindings returns only findings bound to the requested session.
+func (s *Store) SessionFindings(sessionID string) []Finding {
+	var found []Finding
 	for _, finding := range s.Findings() {
+		if finding.SessionID == sessionID {
+			found = append(found, finding)
+		}
+	}
+	return found
+}
+
+// SessionBlockingFindings returns unresolved high-severity findings bound to a
+// session.
+func (s *Store) SessionBlockingFindings(sessionID string) []Finding {
+	var blocking []Finding
+	for _, finding := range s.SessionFindings(sessionID) {
 		if finding.Adjudicated {
 			continue
 		}
@@ -214,16 +300,14 @@ func (s *Store) BlockingFindings() []Finding {
 	return blocking
 }
 
-// SessionReviews returns the review rounds of one session.
-//
-// A session with no id of its own falls back to every round: the review
-// happened, and refusing it because the session was never named would be a
-// gate that fails for the wrong reason.
+// SessionReviews returns only review rounds belonging to the requested
+// current session. Historical or sessionless rounds are diagnostics, never
+// current Gate B evidence.
 func (s *Store) SessionReviews(sessionID string) []Review {
-	reviews := s.Reviews()
 	if sessionID == "" {
-		return reviews
+		return nil
 	}
+	reviews := s.Reviews()
 	var found []Review
 	for _, review := range reviews {
 		if review.SessionID == sessionID {

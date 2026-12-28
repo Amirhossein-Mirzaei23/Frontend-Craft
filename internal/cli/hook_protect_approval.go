@@ -6,8 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/amirtlbyn/frontend-craft/internal/gate"
 	"github.com/amirtlbyn/frontend-craft/internal/hookproto"
 	"github.com/amirtlbyn/frontend-craft/internal/shellscan"
+	"github.com/amirtlbyn/frontend-craft/internal/state"
 )
 
 // protectedPaths are the files the agent may not write.
@@ -21,6 +23,7 @@ var protectedPaths = []string{
 	".claude/fe/config.json",
 	".claude/settings.json",
 	".claude/settings.local.json",
+	".claude/fe/specs/ACTIVE",
 }
 
 // hookProtectApproval is the PreToolUse hook that protects the approval.
@@ -39,14 +42,15 @@ func hookProtectApproval(payload *hookproto.Payload, stdout, stderr io.Writer) i
 	}
 
 	input := payload.WriteInput()
+	_, root := hookStore(payload)
 
 	switch payload.ToolName {
 	case "Write", "Edit", "MultiEdit":
-		return protectApprovalPath(input.FilePath, stdout, stderr)
+		return protectApprovalPathAt(input.FilePath, root, stdout, stderr)
 	case "NotebookEdit":
-		return protectApprovalPath(input.NotebookPath, stdout, stderr)
+		return protectApprovalPathAt(input.NotebookPath, root, stdout, stderr)
 	case "Bash":
-		return protectApprovalCommand(input.Command, stdout, stderr)
+		return protectApprovalCommandAt(input.Command, root, stdout, stderr)
 	}
 
 	return 0
@@ -54,11 +58,19 @@ func hookProtectApproval(payload *hookproto.Payload, stdout, stderr io.Writer) i
 
 // protectApprovalPath refuses a write to a protected file.
 func protectApprovalPath(path string, stdout, stderr io.Writer) int {
+	root := state.FindHostRoot(filepath.Dir(absPath(path)))
+	if root == "" {
+		root = filepath.Dir(absPath(path))
+	}
+	return protectApprovalPathAt(path, root, stdout, stderr)
+}
+
+func protectApprovalPathAt(path, root string, stdout, stderr io.Writer) int {
 	if path == "" {
 		return 0
 	}
 
-	rel, ok := protectedRelative(path)
+	rel, ok := gate.ResolvePath(root, path)
 	if !ok {
 		return 0
 	}
@@ -72,12 +84,19 @@ func protectApprovalPath(path string, stdout, stderr io.Writer) int {
 			"The approval is the developer's: the agent asks for one, it does not give one.\n"+
 			"Nothing was written.",
 		rel)
+	if lexical, err := filepath.Rel(root, path); err == nil && filepath.ToSlash(lexical) != rel {
+		reason += fmt.Sprintf("\nRequested path: %s", path)
+	}
 
 	return hookproto.WriteDecision(stdout, stderr, hookproto.EventPreToolUse, hookproto.Deny, reason)
 }
 
 // protectApprovalCommand refuses a command that would approve, or disable.
 func protectApprovalCommand(command string, stdout, stderr io.Writer) int {
+	return protectApprovalCommandAt(command, absPath("."), stdout, stderr)
+}
+
+func protectApprovalCommandAt(command, root string, stdout, stderr io.Writer) int {
 	if command == "" {
 		return 0
 	}
@@ -111,7 +130,7 @@ func protectApprovalCommand(command string, stdout, stderr io.Writer) int {
 			continue
 		}
 		for _, target := range cmd.Targets {
-			rel, ok := protectedRelative(target)
+			rel, ok := gate.ResolvePath(root, target)
 			if !ok {
 				continue
 			}
@@ -223,23 +242,17 @@ func protectedRelative(path string) (string, bool) {
 	if path == "" {
 		return "", false
 	}
-
 	absolute := path
 	if !filepath.IsAbs(absolute) {
-		working, err := filepath.Abs(absolute)
+		var err error
+		absolute, err = filepath.Abs(absolute)
 		if err != nil {
 			return "", false
 		}
-		absolute = working
 	}
-
-	// The path is judged by its shape, not by the repository it is in: the
-	// hook may run above the repository root.
-	parts := strings.Split(filepath.ToSlash(absolute), "/")
-	for i, part := range parts {
-		if part == ".claude" {
-			return strings.Join(parts[i:], "/"), true
-		}
+	root := state.FindHostRoot(filepath.Dir(absolute))
+	if root == "" {
+		return "", false
 	}
-	return "", false
+	return gate.ResolvePath(root, absolute)
 }

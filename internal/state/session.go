@@ -1,8 +1,11 @@
 package state
 
 import (
+	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -81,6 +84,72 @@ func (s *Store) RecordCheckTier(command string, exitCode int, label, tier string
 // CurrentSessionID returns the session id, or "".
 func (s *Store) CurrentSessionID() string {
 	return s.ReadSession().SessionID
+}
+
+// CurrentWorkDigest returns a stable identity for the repository work that a
+// review covers. It includes changed paths from the session base, the index,
+// the worktree and untracked files, plus the bytes currently on disk.
+func CurrentWorkDigest(root, base string) string {
+	paths := map[string]bool{}
+	gitWorked := false
+	collect := func(args ...string) {
+		command := exec.Command("git", args...)
+		command.Dir = root
+		output, err := command.Output()
+		if err != nil {
+			return
+		}
+		gitWorked = true
+		for _, raw := range bytes.Split(output, []byte{0}) {
+			path := filepath.ToSlash(strings.TrimSpace(string(raw)))
+			if path == "" || path == ".claude/fe" || strings.HasPrefix(path, ".claude/fe/") {
+				continue
+			}
+			paths[path] = true
+		}
+	}
+	if base != "" {
+		collect("diff", "--name-only", "-z", base+"..HEAD")
+	}
+	collect("diff", "--name-only", "-z", "HEAD")
+	collect("ls-files", "--others", "--exclude-standard", "-z")
+	if !gitWorked {
+		_ = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			if entry.IsDir() {
+				if entry.Name() == ".git" || entry.Name() == ".claude" {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			rel, relErr := filepath.Rel(root, path)
+			if relErr == nil {
+				paths[filepath.ToSlash(rel)] = true
+			}
+			return nil
+		})
+	}
+
+	names := make([]string, 0, len(paths))
+	for path := range paths {
+		names = append(names, path)
+	}
+	sort.Strings(names)
+	var digestInput strings.Builder
+	for _, path := range names {
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
+		digest := "<deleted>"
+		if err == nil {
+			digest = Digest(data)
+		}
+		digestInput.WriteString(path)
+		digestInput.WriteByte(0)
+		digestInput.WriteString(digest)
+		digestInput.WriteByte(0)
+	}
+	return Digest([]byte(digestInput.String()))
 }
 
 // Backup stores a file's contents under its digest, and returns the path.

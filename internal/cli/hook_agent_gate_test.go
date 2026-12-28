@@ -92,9 +92,143 @@ func TestAgentGateRecordsTheSpawn(t *testing.T) {
 	}
 }
 
+func TestAgentGateCompletionRequiresSuccessfulCorrelatedResult(t *testing.T) {
+	root, store := newHost(t)
+	admission := agentPayload(root, "reviewer", "")
+	if code, _, stderr := runTheHook(t, hookAgentGate, admission); code != 0 {
+		t.Fatalf("admission refused: %d %s", code, stderr)
+	}
+
+	failed := *admission
+	failed.HookEventName = hookproto.EventPostToolUseFailure
+	failed.ToolError = "cancelled"
+	if code, _, stderr := runTheHook(t, hookAgentGateCompletion, &failed); code != 0 {
+		t.Fatalf("failed completion denied: %d %s", code, stderr)
+	}
+	if store.Spawns()[0].Completed {
+		t.Fatal("failed completion became evidence")
+	}
+
+	success := *admission
+	success.HookEventName = hookproto.EventPostToolUse
+	success.ToolResult = json.RawMessage(`{"success":true,"result_id":"result-1","review":{"lenses":["spec"],"findings":[]}}`)
+	if code, _, stderr := runTheHook(t, hookAgentGateCompletion, &success); code != 0 {
+		t.Fatalf("successful completion denied: %d %s", code, stderr)
+	}
+	spawn := store.Spawns()[0]
+	if !spawn.Completed || spawn.ResultID != "result-1" || spawn.TranscriptSHA256 == "" || spawn.ReviewContentSHA256 == "" {
+		t.Fatalf("successful completion receipt not recorded: %+v", spawn)
+	}
+}
+
 // TestAgentGateRecordsTheModelOfTheAgentDefinition checks that the hook
 // knows what a spawn would really run on, even when the caller names no
 // model.
+func TestAgentGateCompletionAcceptsClaudeToolResponse(t *testing.T) {
+	root, store := newHost(t)
+	admission := agentPayload(root, "reviewer", "")
+	if code, _, stderr := runTheHook(t, hookAgentGate, admission); code != 0 {
+		t.Fatalf("admission refused: %d %s", code, stderr)
+	}
+	completion := *admission
+	completion.HookEventName = hookproto.EventPostToolUse
+	completion.ToolResult = nil
+	completion.ToolResponse = json.RawMessage(`{"success":true,"result_id":"claude-result","review":{"lenses":["spec"],"findings":[]}}`)
+	if code, _, stderr := runTheHook(t, hookAgentGateCompletion, &completion); code != 0 {
+		t.Fatalf("Claude completion denied: %d %s", code, stderr)
+	}
+	if !store.Spawns()[0].Completed || store.Spawns()[0].ResultID != "claude-result" {
+		t.Fatalf("Claude result was not recorded: %+v", store.Spawns()[0])
+	}
+}
+
+func TestAgentGateCompletionAcceptsCompletedClaudeStatus(t *testing.T) {
+	root, store := newHost(t)
+	admission := agentPayload(root, "reviewer", "")
+	if code, _, stderr := runTheHook(t, hookAgentGate, admission); code != 0 {
+		t.Fatalf("admission refused: %d %s", code, stderr)
+	}
+	completion := *admission
+	completion.HookEventName = hookproto.EventPostToolUse
+	completion.ToolResult = nil
+	completion.ToolResponse = json.RawMessage(`{"status":"completed","result_id":"claude-completed","review":{"lenses":["spec"],"findings":[]}}`)
+	if code, _, stderr := runTheHook(t, hookAgentGateCompletion, &completion); code != 0 {
+		t.Fatalf("completed Claude result denied: %d %s", code, stderr)
+	}
+	spawn := store.Spawns()[0]
+	if !spawn.Completed || spawn.ResultID != "claude-completed" {
+		t.Fatalf("completed Claude result was not recorded: %+v", spawn)
+	}
+}
+
+func TestAgentGateRejectsClaudeFailurePayload(t *testing.T) {
+	root, store := newHost(t)
+	admission := agentPayload(root, "reviewer", "")
+	if code, _, stderr := runTheHook(t, hookAgentGate, admission); code != 0 {
+		t.Fatalf("admission refused: %d %s", code, stderr)
+	}
+	failure := *admission
+	failure.HookEventName = hookproto.EventPostToolUseFailure
+	failure.Error = "cancelled"
+	failure.ToolResponse = json.RawMessage(`{"success":true,"result_id":"should-not-complete","review":{"lenses":["spec"],"findings":[]}}`)
+	if code, _, stderr := runTheHook(t, hookAgentGateCompletion, &failure); code != 0 {
+		t.Fatalf("Claude failure was denied: %d %s", code, stderr)
+	}
+	if store.Spawns()[0].Completed {
+		t.Fatal("Claude failure became completion evidence")
+	}
+}
+
+// A completion without an explicit result is not evidence.
+func TestAgentGateCompletionFallsBackToCurrentSession(t *testing.T) {
+	root, store := newHost(t)
+	if err := store.WriteSession(state.Session{SessionID: "session-1"}); err != nil {
+		t.Fatal(err)
+	}
+	admission := agentPayload(root, "reviewer", "")
+	if code, _, stderr := runTheHook(t, hookAgentGate, admission); code != 0 {
+		t.Fatalf("admission refused: %d %s", code, stderr)
+	}
+	completion := *admission
+	completion.SessionID = ""
+	completion.HookEventName = hookproto.EventPostToolUse
+	completion.ToolResult = json.RawMessage(`{"success":true,"result_id":"result-1","review":{"lenses":["spec"],"findings":[]}}`)
+	if code, _, stderr := runTheHook(t, hookAgentGateCompletion, &completion); code != 0 {
+		t.Fatalf("completion denied: %d %s", code, stderr)
+	}
+	if !store.Spawns()[0].Completed {
+		t.Fatal("omitted session did not use the current host session")
+	}
+}
+
+func TestAgentGateCompletionRejectsWrongSessionAndMissingReceipt(t *testing.T) {
+	root, store := newHost(t)
+	admission := agentPayload(root, "reviewer", "")
+	if code, _, stderr := runTheHook(t, hookAgentGate, admission); code != 0 {
+		t.Fatalf("admission refused: %d %s", code, stderr)
+	}
+	wrongSession := *admission
+	wrongSession.SessionID = "other-session"
+	wrongSession.HookEventName = hookproto.EventPostToolUse
+	wrongSession.ToolResult = json.RawMessage(`{"success":true,"result_id":"result-1","review":{"lenses":["spec"],"findings":[]}}`)
+	if code, _, stderr := runTheHook(t, hookAgentGateCompletion, &wrongSession); code != 0 {
+		t.Fatalf("wrong-session completion denied: %d %s", code, stderr)
+	}
+	if store.Spawns()[0].Completed {
+		t.Fatal("wrong-session completion became evidence")
+	}
+	missingReceipt := *admission
+	missingReceipt.HookEventName = hookproto.EventPostToolUse
+	missingReceipt.ToolResult = json.RawMessage(`{"success":true,"result_id":"result-2"}`)
+	if code, _, stderr := runTheHook(t, hookAgentGateCompletion, &missingReceipt); code != 0 {
+		t.Fatalf("missing receipt completion denied: %d %s", code, stderr)
+	}
+	if store.Spawns()[0].Completed {
+		t.Fatal("completion without structured review became evidence")
+	}
+}
+
+// TestAgentGateRecordsTheModelOfTheAgentDefinition checks that the hook
 func TestAgentGateRecordsTheModelOfTheAgentDefinition(t *testing.T) {
 	root, store := newHost(t)
 

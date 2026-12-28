@@ -5,6 +5,8 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "jsx": "react",
+    "jsxFactory": "h",
     "allowImportingTsExtensions": true,
     "types": ["bun"],
     "lib": ["ES2022"]

@@ -2,6 +2,7 @@
 package ui
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -87,6 +88,7 @@ type ReviewModel struct {
 	At        string          `json:"at"`
 	SessionID string          `json:"session_id"`
 	Agent     string          `json:"agent"`
+	Status    string          `json:"status"`
 	Lenses    []string        `json:"lenses"`
 	Findings  []state.Finding `json:"findings"`
 	Notes     string          `json:"notes,omitempty"`
@@ -227,11 +229,16 @@ func buildGateB(root, pluginRoot string, store *state.Store, session state.Sessi
 	}
 	reviews := store.SessionReviews(session.SessionID)
 	spawns := store.ReviewerSpawns(session.SessionID)
-	findings := stableFindings(store.Findings())
-	result := gate.EvaluateGateB(context.floor, reviews, store.Spawns(), findings, session.SessionID)
-	out := GateBModel{Status: boolStatus(result.OK), LensFloor: result.Floor, CoveredLenses: result.Covered, MissingLenses: result.Missing, Reasons: result.Reasons, ReviewerSpawns: stableSpawns(spawns), Findings: findings, BlockingFindings: stableFindings(store.BlockingFindings())}
+	binding := currentReviewBinding(root, store, session, context.floor)
+	findings := stableFindings(store.SessionFindings(session.SessionID))
+	result := gate.EvaluateGateB(context.floor, reviews, store.Spawns(), store.Findings(), session.SessionID, binding)
+	out := GateBModel{Status: boolStatus(result.OK), LensFloor: result.Floor, CoveredLenses: result.Covered, MissingLenses: result.Missing, Reasons: result.Reasons, ReviewerSpawns: stableSpawns(spawns), Findings: findings, BlockingFindings: stableFindings(store.SessionBlockingFindings(session.SessionID))}
 	for _, r := range reviews {
-		out.ReviewRounds = append(out.ReviewRounds, ReviewModel{At: r.At, SessionID: r.SessionID, Agent: r.Agent, Lenses: sortedStrings(r.Lenses), Findings: stableFindings(r.Findings), Notes: r.Notes})
+		status := "stale"
+		if gate.ReviewEligible(r, store.Spawns(), binding) {
+			status = "passed"
+		}
+		out.ReviewRounds = append(out.ReviewRounds, ReviewModel{At: r.At, SessionID: r.SessionID, Agent: r.Agent, Status: status, Lenses: sortedStrings(r.Lenses), Findings: stableFindings(r.Findings), Notes: r.Notes})
 	}
 	if result.OK {
 		ok := true
@@ -241,6 +248,28 @@ func buildGateB(root, pluginRoot string, store *state.Store, session state.Sessi
 		out.OK = &ok
 	}
 	return out
+}
+
+func currentReviewBinding(root string, store *state.Store, session state.Session, floor *lens.Floor) gate.ReviewBinding {
+	specName := store.ActiveSpecName()
+	if specName == "" {
+		specName = session.Spec
+	}
+	binding := gate.ReviewBinding{SessionID: session.SessionID, Spec: specName}
+	if specName != "" {
+		binding.SpecDigest = state.FileDigest(filepath.Join(store.SpecsDir(), specName, "spec.md"))
+		binding.ScenariosDigest = state.FileDigest(filepath.Join(store.SpecsDir(), specName, "scenarios.md"))
+	}
+	if floor != nil {
+		binding.Base = floor.Base
+		if session.Base != "" {
+			binding.Base = session.Base
+		}
+		data, _ := json.Marshal(floor)
+		binding.FloorDigest = state.Digest(data)
+	}
+	binding.WorkDigest = state.CurrentWorkDigest(root, binding.Base)
+	return binding
 }
 
 func neutralGateA() GateAModel {

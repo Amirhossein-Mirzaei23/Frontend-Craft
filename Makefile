@@ -21,7 +21,7 @@ LDFLAGS     := -s -w \
 
 PLATFORMS   := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64
 
-.PHONY: all build binaries test vet fmt fmt-check lint check doctor validate-evals release release-candidate clean
+.PHONY: all build binaries test vet fmt fmt-check lint check doctor validate-evals release release-candidate release-promote clean
 
 all: check
 
@@ -80,8 +80,31 @@ runtime-package: binaries
 release-candidate: binaries
 	bun tests/release/build-candidate.ts
 
-release:
-	goreleaser release --clean
+## release — publish only an already-qualified candidate; this target never rebuilds.
+release: release-promote
+
+## release-promote — upload exact candidate bytes after aggregate evidence passes.
+release-promote:
+	@test -n "$(CANDIDATE_ARCHIVE)" || (echo 'CANDIDATE_ARCHIVE is required'; exit 2)
+	@test -n "$(AGGREGATE_REPORT)" || (echo 'AGGREGATE_REPORT is required'; exit 2)
+	@test -n "$(MANIFEST)" || (echo 'MANIFEST is required'; exit 2)
+	@test -n "$(TAG)" || (echo 'TAG is required'; exit 2)
+	@test -f "$(CANDIDATE_ARCHIVE)" && test ! -L "$(CANDIDATE_ARCHIVE)" || (echo 'candidate archive must be a real regular file'; exit 1)
+	@set -eu; \
+	 test "$$(jq -er .status '$(AGGREGATE_REPORT)')" = pass; \
+	 qualified=$$(jq -er '.archiveSha256 | strings | select(test("^[0-9a-f]{64}$$"))' "$(AGGREGATE_REPORT)"); \
+	 actual=$$(sha256sum "$(CANDIDATE_ARCHIVE)" | awk '{print $$1}'); \
+	 test "$$actual" = "$$qualified" || (echo 'candidate archive is not the qualified digest'; exit 1); \
+	 version=$$(jq -er .version "$(MANIFEST)"); \
+	 test "v$$version" = "$(TAG)" || (echo 'candidate version does not match TAG'; exit 1); \
+	 embedded=$$(mktemp); trap 'rm -f "$$embedded"' EXIT; \
+	 tar -xOzf "$(CANDIDATE_ARCHIVE)" ./manifest.json > "$$embedded"; \
+	 test "$$(jq -er .version "$(MANIFEST)")" = "$$(jq -er .version "$$embedded")"; \
+	 test "$$(jq -er .artifactIdentity "$(MANIFEST)")" = "$$(jq -er .artifactIdentity "$$embedded")"; \
+	 mkdir -p dist/release-stage; \
+	 sha256sum "$(CANDIDATE_ARCHIVE)" > dist/release-stage/$$(basename '$(CANDIDATE_ARCHIVE)').sha256; \
+	 cp "$(CANDIDATE_ARCHIVE)" dist/release-stage/; \
+	 gh release upload "$(TAG)" dist/release-stage/*
 
 ## clean — the release output only. The committed binaries in bin/ are not
 ## build artifacts; they are shipped with the plugin and stay in the tree.

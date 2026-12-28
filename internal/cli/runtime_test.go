@@ -57,3 +57,28 @@ func TestRuntimeCheckUsesExistingWriteGate(t *testing.T) {
 		t.Fatalf("response=%s stderr=%s", out.String(), stderr.String())
 	}
 }
+
+func TestRuntimeCheckRecordsAgentCompletion(t *testing.T) {
+	root, store := newHost(t)
+	admission := agentPayload(root, "reviewer", "")
+	if code, _, stderr := runTheHook(t, hookAgentGate, admission); code != 0 {
+		t.Fatalf("admission refused: %d %s", code, stderr)
+	}
+	request := `{"version":1,"event":"post_tool","session_id":"session-1","cwd":"` + root + `","tool_name":"Task","tool_use_id":"call-1","tool_result":{"success":true,"result_id":"result-1","review":{"lenses":["spec"],"findings":[]}}}`
+	stdin, err := os.CreateTemp(root, "input")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = stdin.WriteString(request)
+	_, _ = stdin.Seek(0, 0)
+	oldStdin := os.Stdin
+	os.Stdin = stdin
+	defer func() { os.Stdin = oldStdin }()
+	var out, stderr bytes.Buffer
+	if code := runRuntimeCheck([]string{"check"}, &out, &stderr); code != 0 {
+		t.Fatalf("code=%d stderr=%s", code, stderr.String())
+	}
+	if !store.Spawns()[0].Completed {
+		t.Fatalf("runtime did not record completion: %+v", store.Spawns()[0])
+	}
+}

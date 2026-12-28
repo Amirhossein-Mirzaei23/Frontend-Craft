@@ -6,7 +6,7 @@
   "pi": {"extensions": ["./integrations/runtime/pi.ts"]},
   "omp": {"extensions": ["./integrations/runtime/omp.ts"]},
   "codex": {"agents": ["./.codex/agents/coder.md", "./.codex/agents/reviewer.md"]},
-  "files": ["bin", "integrations/runtime", "stacks", "lenses", "standards", ".claude-plugin", ".codex", "commands", "skills", "hooks", "docs/runtime-enforcement.md"],
-  "scripts": {"test": "bun test integrations/runtime", "typecheck": "tsc -p tsconfig.json", "release-candidate": "bun tests/release/build-candidate.ts"},
+  "files": ["bin", "integrations/runtime", "stacks", "lenses", "standards", ".claude-plugin", ".codex", "agents", "commands", "skills", "hooks", "docs/runtime-enforcement.md"],
+  "scripts": {"test": "bun test integrations/runtime hooks/mod/craft.test.tsx", "typecheck": "tsc -p tsconfig.json", "release-candidate": "bun tests/release/build-candidate.ts"},
   "devDependencies": {"@types/bun": "1.4.2", "typescript": "7.0.2"}
 }

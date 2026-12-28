@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -16,10 +18,25 @@ func runTheReview(t *testing.T, args ...string) (int, string, string) {
 	return code, stdout.String(), stderr.String()
 }
 
+func completedReviewHost(t *testing.T, root string, store *state.Store, content ...state.Review) {
+	t.Helper()
+	review := state.Review{Lenses: []string{"spec", "style"}, Findings: []state.Finding{{ID: "F-1", Lens: "logic", Severity: state.SeverityHigh, Status: state.FindingConfirmed, Title: "the total is rounded twice"}}}
+	if len(content) > 0 {
+		review = content[0]
+	}
+	if err := store.WriteSession(state.Session{SessionID: "session-1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.AddSpawn(state.Spawn{ID: "call-1", Agent: state.AgentReviewer, SessionID: "session-1", Completed: true, ResultID: "result-1", CompletedAt: state.Now(), TranscriptSHA256: "transcript-hash", ReviewContentSHA256: state.ReviewContentDigest(review.Lenses, review.Findings, review.Notes)}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // TestReviewRecordWritesTheRoundAndTheFindings checks the record the Gate B
 // reads: the lenses that ran, and the findings they produced.
 func TestReviewRecordWritesTheRoundAndTheFindings(t *testing.T) {
 	root, store := newHost(t)
+	completedReviewHost(t, root, store)
 
 	code, stdout, stderr := runTheReview(t, "record",
 		"--cwd", root,
@@ -57,6 +74,43 @@ func TestReviewRecordWritesTheRoundAndTheFindings(t *testing.T) {
 	}
 }
 
+func TestReviewRecordRejectsReviewBeforeCompletion(t *testing.T) {
+	root, store := newHost(t)
+	if err := store.WriteSession(state.Session{SessionID: "session-1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.AddSpawn(state.Spawn{ID: "call-1", Agent: state.AgentReviewer, SessionID: "session-1", At: state.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	code, _, stderr := runTheReview(t, "record", "--cwd", root, "--lenses", "spec")
+	if code != 1 || !strings.Contains(stderr, "successfully completed reviewer") {
+		t.Fatalf("review before completion was accepted: code=%d stderr=%s", code, stderr)
+	}
+}
+
+func TestReviewRecordRejectsFabricatedContent(t *testing.T) {
+	root, store := newHost(t)
+	completedReviewHost(t, root, store)
+	code, _, stderr := runTheReview(t, "record", "--cwd", root, "--lenses", "spec")
+	if code != 1 || !strings.Contains(stderr, "not bound") {
+		t.Fatalf("fabricated review content was accepted: code=%d stderr=%s", code, stderr)
+	}
+}
+
+func TestReviewRecordRejectsWrongResultAndTranscript(t *testing.T) {
+	root, store := newHost(t)
+	completedReviewHost(t, root, store)
+	path := filepath.Join(root, "review.json")
+	data := `{"lenses":["spec","style"],"findings":[{"id":"F-1","lens":"logic","severity":"high","status":"confirmed","title":"the total is rounded twice"}],"result_id":"wrong","transcript_sha256":"wrong"}`
+	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, _, stderr := runTheReview(t, "record", "--cwd", root, "--file", path)
+	if code != 1 || !strings.Contains(stderr, "result ID") {
+		t.Fatalf("wrong receipt metadata was accepted: code=%d stderr=%s", code, stderr)
+	}
+}
+
 // TestReviewRecordRefusesAnUnknownLens checks that a typo is reported
 // instead of being recorded as a lens nobody can cover.
 func TestReviewRecordRefusesAnUnknownLens(t *testing.T) {
@@ -76,6 +130,7 @@ func TestReviewRecordRefusesAnUnknownLens(t *testing.T) {
 // finding is kept at the ceiling rather than dropped.
 func TestReviewRecordClampsTheSeverityToTheCeiling(t *testing.T) {
 	root, store := newHost(t)
+	completedReviewHost(t, root, store, state.Review{Lenses: []string{"style"}, Findings: []state.Finding{{ID: "F-1", Lens: "style", Severity: state.SeverityMedium, Status: state.FindingConfirmed, Title: "a critical style finding"}}})
 
 	code, stdout, stderr := runTheReview(t, "record",
 		"--cwd", root,
@@ -102,6 +157,7 @@ func TestReviewRecordClampsTheSeverityToTheCeiling(t *testing.T) {
 // closes the finding, and it is recorded as theirs.
 func TestReviewAdjudicateClosesTheFinding(t *testing.T) {
 	root, store := newHost(t)
+	completedReviewHost(t, root, store, state.Review{Lenses: []string{"logic"}, Findings: []state.Finding{{ID: "F-1", Lens: "logic", Severity: state.SeverityHigh, Status: state.FindingConfirmed, Title: "the total is rounded twice"}}})
 
 	if code, _, stderr := runTheReview(t, "record", "--cwd", root, "--lenses", "logic",
 		"--finding", `{"id":"F-1","lens":"logic","severity":"high","status":"confirmed","title":"the total is rounded twice"}`,

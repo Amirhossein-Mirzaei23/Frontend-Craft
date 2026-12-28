@@ -452,3 +452,64 @@ func readFile(t *testing.T, path string) []byte {
 	}
 	return data
 }
+
+func TestClaudeManifestWiresAgentCompletion(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "hooks", "hooks.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest := string(data)
+	for _, event := range []string{"\"PostToolUse\"", "\"PostToolUseFailure\""} {
+		if !strings.Contains(manifest, event) {
+			t.Fatalf("manifest is missing %s", event)
+		}
+	}
+	if strings.Count(manifest, `"matcher": "Agent|Task"`) < 3 || !strings.Contains(manifest, "agent-gate-completion") {
+		t.Fatalf("Agent|Task completion hooks are not wired for admission and both result events")
+	}
+}
+
+func TestProtectApprovalResolvesSymlinkAliasesAndActive(t *testing.T) {
+	root, store := newHost(t)
+	writeTheSpec(t, store, "task")
+	alias := filepath.Join(root, "alias")
+	if err := os.Symlink(filepath.Join(root, ".claude"), alias); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{
+		filepath.Join(alias, "settings.json"),
+		filepath.Join(alias, "fe", "specs", "ACTIVE"),
+	} {
+		code, _, _ := runTheHook(t, hookProtectApproval, writePayload(root, "Write", map[string]string{"file_path": path}))
+		if code != 2 {
+			t.Errorf("protected alias %s was allowed: %d", path, code)
+		}
+	}
+}
+
+func TestProtectApprovalResolvesShellAliasAndRejectsOutsideSymlink(t *testing.T) {
+	root, store := newHost(t)
+	writeTheSpec(t, store, "task")
+	alias := filepath.Join(root, "alias")
+	if err := os.Symlink(filepath.Join(root, ".claude"), alias); err != nil {
+		t.Fatal(err)
+	}
+	code, _, _ := runTheHook(t, hookProtectApproval, writePayload(root, "Bash", map[string]string{
+		"command": "echo x > " + filepath.Join(alias, "fe", "state", "new.json"),
+	}))
+	if code != 2 {
+		t.Fatal("shell alias to a new protected path was allowed")
+	}
+
+	outside := t.TempDir()
+	outsideAlias := filepath.Join(root, "outside")
+	if err := os.Symlink(outside, outsideAlias); err != nil {
+		t.Fatal(err)
+	}
+	code, _, _ = runTheHook(t, hookProtectApproval, writePayload(root, "Write", map[string]string{
+		"file_path": filepath.Join(outsideAlias, "settings.json"),
+	}))
+	if code != 0 {
+		t.Fatal("outside-root symlink was treated as an in-repository protected path")
+	}
+}

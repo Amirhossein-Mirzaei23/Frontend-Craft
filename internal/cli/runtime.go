@@ -69,8 +69,11 @@ func runRuntimeCheck(args []string, stdout, stderr io.Writer) int {
 			}
 		}
 	case "post_tool", "post_tool_failure":
-		if payload.ToolName == "Bash" {
+		switch payload.ToolName {
+		case "Bash":
 			call(hookGateBashAfter)
+		case "Agent", "Task":
+			call(hookAgentGateCompletion)
 		}
 	case "session_stop", "agent_end":
 		call(hookVerifyGates)

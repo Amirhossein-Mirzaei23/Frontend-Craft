@@ -76,7 +76,8 @@ func hookVerifyGates(payload *hookproto.Payload, stdout, stderr io.Writer) int {
 	changedAt := newestChangeTime(root, floor.Paths)
 
 	gateA := gate.EvaluateGateA(session, specName, trace, traceRecorded, required, changedAt)
-	gateB := gate.EvaluateGateB(floor, store.SessionReviews(session.SessionID), store.Spawns(), store.Findings(), session.SessionID)
+	binding := currentReviewBinding(root, store, floor)
+	gateB := gate.EvaluateGateB(floor, store.SessionReviews(session.SessionID), store.Spawns(), store.Findings(), session.SessionID, binding)
 
 	if gateA.OK && gateB.OK {
 		return 0
